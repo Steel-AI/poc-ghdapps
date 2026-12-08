@@ -1,0 +1,58 @@
+{
+  "name": "ghdai_hubrecording_hubproject",
+  "title": "ghdai_hubrecording_hubproject",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "ghdai_hubrecording_hubprojectset",
+      "x-ms-dataverse-primary-id": "ghdai_hubrecording_hubprojectid",
+      "x-ms-dataverse-primary-name": null,
+      "properties": {
+        "ghdai_hubprojectid": {
+          "type": "string",
+          "title": "ghdai_hubprojectid",
+          "x-ms-dataverse-attribute": "ghdai_hubprojectid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubprojectid",
+          "x-ms-read-only": true,
+          "required": true
+        },
+        "ghdai_hubrecording_hubprojectid": {
+          "type": "string",
+          "title": "ghdai_hubrecording_hubprojectid",
+          "x-ms-dataverse-attribute": "ghdai_hubrecording_hubprojectid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubrecording_hubprojectId",
+          "x-ms-read-only": true,
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "ghdai_hubrecordingid": {
+          "type": "string",
+          "title": "ghdai_hubrecordingid",
+          "x-ms-dataverse-attribute": "ghdai_hubrecordingid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubrecordingid",
+          "x-ms-read-only": true,
+          "required": true
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "versionnumber",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "ghdai_hubprojectid",
+        "ghdai_hubrecording_hubprojectid",
+        "ghdai_hubrecordingid"
+      ]
+    }
+  }
+}

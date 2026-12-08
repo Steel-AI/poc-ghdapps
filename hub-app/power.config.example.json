@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "appId": null,
+  "appDisplayName": "GHD Enablement Hub",
+  "region": "prod",
+  "appType": "CodeApp",
+  "environmentId": "<environment-id>",
+  "description": "Read and light-edit view of the enablement hub: projects, tasks, questions, insights and recordings.",
+  "buildPath": "./dist",
+  "buildEntryPoint": "index.html",
+  "localAppUrl": "http://localhost:3000",
+  "logoPath": "Default",
+  "connectionReferences": {},
+  "databaseReferences": {
+    "default.cds": {
+      "dataSources": {
+        "hubprojects": {
+          "entitySetName": "ghdai_hubprojects",
+          "logicalName": "ghdai_hubproject",
+          "isHidden": false
+        },
+        "hubrecordings": {
+          "entitySetName": "ghdai_hubrecordings",
+          "logicalName": "ghdai_hubrecording",
+          "isHidden": false
+        },
+        "hubprojectupdates": {
+          "entitySetName": "ghdai_hubprojectupdates",
+          "logicalName": "ghdai_hubprojectupdate",
+          "isHidden": false
+        },
+        "hubtasks": {
+          "entitySetName": "ghdai_hubtasks",
+          "logicalName": "ghdai_hubtask",
+          "isHidden": false
+        },
+        "hubquestions": {
+          "entitySetName": "ghdai_hubquestions",
+          "logicalName": "ghdai_hubquestion",
+          "isHidden": false
+        },
+        "hubinsights": {
+          "entitySetName": "ghdai_hubinsights",
+          "logicalName": "ghdai_hubinsight",
+          "isHidden": false
+        },
+        "ghdai_hubrecording_hubproject": {
+          "entitySetName": "ghdai_hubrecording_hubprojectset",
+          "logicalName": "ghdai_hubrecording_hubproject",
+          "isHidden": false
+        }
+      },
+      "environmentVariableName": ""
+    }
+  }
+}
