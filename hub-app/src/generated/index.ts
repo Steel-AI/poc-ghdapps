@@ -17,6 +17,7 @@ export * as Ghdai_hubrecording_hubprojectsetModel from './models/Ghdai_hubrecord
 export * as Ghdai_hubrecordingsModel from './models/Ghdai_hubrecordingsModel';
 export * as Ghdai_hubtasksModel from './models/Ghdai_hubtasksModel';
 export * as Ghdai_hubtaskupdatesModel from './models/Ghdai_hubtaskupdatesModel';
+export * as MicrosoftCopilotStudioModel from './models/MicrosoftCopilotStudioModel';
 
 // Services
 export * from './services/Ghdai_hubcommitmentsService';
@@ -31,3 +32,4 @@ export * from './services/Ghdai_hubrecording_hubprojectsetService';
 export * from './services/Ghdai_hubrecordingsService';
 export * from './services/Ghdai_hubtasksService';
 export * from './services/Ghdai_hubtaskupdatesService';
+export * from './services/MicrosoftCopilotStudioService';

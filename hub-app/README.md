@@ -10,7 +10,7 @@ A Power Apps code app over the enablement hub data in Dataverse. It replaces the
 - **Recordings:** a list with kind, date and participants, plus a detail page with the summary and everything extracted from it.
 - **People:** everyone from the recordings, with fun facts, commitments, project roles, shared meetings and talking points for the next chat.
 - **Brain (home):** a daily review (due work, stale questions, resurfaced insights, people to reconnect with), a graph of projects and people with backlinks, and an activity heatmap with a day journal. See the second-brain comparison for the reasoning.
-- **Agent:** a placeholder for the Copilot Studio agent.
+- **Agent:** a chat with the Hub Brain Copilot Studio agent (`ghdai_hubBrain`) through the Copilot Studio connector, with suggested prompts. If the agent isn't published or a DLP policy blocks the connector, the tab shows an explanation instead of an error.
 
 Edits: approve or dismiss suggested projects, answer or reopen questions, add tasks, comment on tasks, close or reopen them, and keep people's fun facts, notes, talking points, commitments and project roles. Dismissing a project sets its status to archived; it can be restored.
 
