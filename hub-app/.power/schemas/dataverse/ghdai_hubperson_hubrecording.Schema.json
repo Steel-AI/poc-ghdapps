@@ -1,0 +1,58 @@
+{
+  "name": "ghdai_hubperson_hubrecording",
+  "title": "ghdai_hubperson_hubrecording",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "ghdai_hubperson_hubrecordingset",
+      "x-ms-dataverse-primary-id": "ghdai_hubperson_hubrecordingid",
+      "x-ms-dataverse-primary-name": null,
+      "properties": {
+        "ghdai_hubperson_hubrecordingid": {
+          "type": "string",
+          "title": "ghdai_hubperson_hubrecordingid",
+          "x-ms-dataverse-attribute": "ghdai_hubperson_hubrecordingid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubperson_hubrecordingId",
+          "x-ms-read-only": true,
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "ghdai_hubpersonid": {
+          "type": "string",
+          "title": "ghdai_hubpersonid",
+          "x-ms-dataverse-attribute": "ghdai_hubpersonid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubpersonid",
+          "x-ms-read-only": true,
+          "required": true
+        },
+        "ghdai_hubrecordingid": {
+          "type": "string",
+          "title": "ghdai_hubrecordingid",
+          "x-ms-dataverse-attribute": "ghdai_hubrecordingid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "ghdai_hubrecordingid",
+          "x-ms-read-only": true,
+          "required": true
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "versionnumber",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "ghdai_hubperson_hubrecordingid",
+        "ghdai_hubpersonid",
+        "ghdai_hubrecordingid"
+      ]
+    }
+  }
+}

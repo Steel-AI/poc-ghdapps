@@ -3,6 +3,8 @@ import { useHub } from '../lib/context';
 import { href } from '../lib/route';
 import type { Task, Question, Insight, Related } from '../lib/hub';
 import { fmtDate, todayIso, plural } from '../lib/format';
+import { TaskThread } from './TaskThread';
+import { InsightCard } from './InsightCard';
 
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -48,8 +50,11 @@ function RelatedList({ items }: { items: Related[] }) {
 }
 
 export function TaskRow({ t, showProject = true }: { t: Task; showProject?: boolean }) {
-  const { toggleTask, busy } = useHub();
+  const { toggleTask, busy, data, person } = useHub();
   const [open, setOpen] = useState(false);
+  const [thread, setThread] = useState(false);
+  const nUpdates = data?.taskUpdates.filter((u) => u.taskId === t.id).length ?? 0;
+  const owner = person(t.ownerPersonId);
   const done = t.status === 'done';
   const today = todayIso();
   const overdue = !done && t.due && t.due < today;
@@ -62,7 +67,9 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
       <div>
         <div className="text">{t.text}</div>
         <div className="meta">
-          {t.owner ? <span className={`chip ${t.owner === 'Steel' ? 'mine' : 'other'}`}>{t.owner}</span> : null}
+          {owner
+            ? <a className={`chip link ${owner.isMe ? 'mine' : 'other'}`} style={{ textDecoration: 'none' }} href={href({ view: 'person', id: owner.id })}>{owner.isMe ? 'Me' : t.owner}</a>
+            : t.owner ? <span className="chip other">{t.owner}</span> : null}
           {t.priority === 'high' && !done ? <span className="chip high">high</span> : null}
           {t.due ? <span className={`chip ${overdue ? 'overdue' : done ? 'age' : 'due'}`}>due {fmtDate(t.due, false)}</span> : null}
           {showProject ? <ProjChip id={t.projectId} /> : null}
@@ -70,6 +77,9 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
           {t.evidence || t.related.length ? (
             <button className="expander" onClick={() => setOpen(!open)}>{open ? 'hide' : 'why'}</button>
           ) : null}
+          <button className="expander" onClick={() => setThread(!thread)} aria-expanded={thread}>
+            {thread ? 'hide updates' : nUpdates ? plural(nUpdates, 'update') : 'add update'}
+          </button>
         </div>
         {t.evidence ? <div className="evidence">“{t.evidence}”</div> : null}
         {open ? <RelatedList items={t.related} /> : null}
@@ -84,6 +94,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
           </div>
         ) : null}
         {!done && t.lastSeenId ? <div className="meta"><Src id={t.lastSeenId} label="last mentioned in" /></div> : null}
+        {thread ? <TaskThread t={t} /> : null}
       </div>
     </div>
   );
@@ -125,23 +136,7 @@ export function QuestionRow({ q, showProject = true }: { q: Question; showProjec
 }
 
 export function InsightRow({ i, showProject = true }: { i: Insight; showProject?: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`ins-row ${open ? 'open-detail' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-      <div>
-        <div className="text">{i.text}</div>
-        {i.context ? <div className="ctx">{i.context}</div> : null}
-        <div className="meta">
-          {i.themes.map((t) => <span key={t} className="chip theme">{t}</span>)}
-          {showProject ? <ProjChip id={i.projectId} /> : null}
-          {i.projectId ? <ConfChip c={i.confidence} /> : null}
-          <Src id={i.sourceId} date={i.sourceDate} />
-          {i.related.length ? <button className="expander" onClick={() => setOpen(!open)}>{open ? 'hide' : `${plural(i.related.length, 'link')}`}</button> : null}
-        </div>
-        {open ? <RelatedList items={i.related} /> : null}
-      </div>
-    </div>
-  );
+  return <InsightCard i={i} showProject={showProject} />;
 }
 
 export function Seg<T extends string>({ label, value, options, onChange }: {

@@ -20,3 +20,22 @@ export function matches(q: string, ...parts: (string | undefined | string[])[]) 
   const hay = parts.flat().filter(Boolean).join(' ').toLowerCase();
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
+
+export function fmtDateTime(s?: string) {
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return fmtDate(s);
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s;
+  return `${fmtDate(todayIsoOf(d))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function todayIsoOf(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function daysSince(s?: string) {
+  if (!s) return undefined;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (!m) return undefined;
+  const then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((now.getTime() - then.getTime()) / 86400000);
+}

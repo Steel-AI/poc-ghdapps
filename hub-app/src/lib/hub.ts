@@ -5,6 +5,11 @@ import { Ghdai_hubtasksService } from '../generated/services/Ghdai_hubtasksServi
 import { Ghdai_hubquestionsService } from '../generated/services/Ghdai_hubquestionsService';
 import { Ghdai_hubinsightsService } from '../generated/services/Ghdai_hubinsightsService';
 import { Ghdai_hubrecording_hubprojectsetService } from '../generated/services/Ghdai_hubrecording_hubprojectsetService';
+import { Ghdai_hubpersonsService } from '../generated/services/Ghdai_hubpersonsService';
+import { Ghdai_hubtaskupdatesService } from '../generated/services/Ghdai_hubtaskupdatesService';
+import { Ghdai_hubcommitmentsService } from '../generated/services/Ghdai_hubcommitmentsService';
+import { Ghdai_hubprojectmembersService } from '../generated/services/Ghdai_hubprojectmembersService';
+import { Ghdai_hubperson_hubrecordingsetService } from '../generated/services/Ghdai_hubperson_hubrecordingsetService';
 import type { IGetAllOptions } from '../generated/models/CommonModels';
 import type { IOperationResult } from '@microsoft/power-apps/data';
 
@@ -20,6 +25,10 @@ const Q_STATUSES = ['open', 'answered'] as const;
 const ASSIGNED_BY = ['backfill', 'manual', 'run'] as const;
 const ORIGINS = ['backfill', 'manual'] as const;
 const CLOSED_BY = ['manual', 'transcript'] as const;
+export const UPDATE_KINDS = ['comment', 'progress', 'closed evidence'] as const;
+export const SOURCES = ['app', 'transcript automation', 'agent'] as const;
+export const COMMITMENT_STATUSES = ['open', 'done', 'dropped'] as const;
+export const DIRECTIONS = ['i owe them', 'they owe me'] as const;
 
 function label<T extends readonly string[]>(list: T, v: unknown): T[number] | undefined {
   return typeof v === 'number' ? list[v - O] : undefined;
@@ -43,7 +52,7 @@ function parseRelated(s?: string): Related[] {
 export interface Project {
   id: string; hubId: string; name: string; description: string;
   kind?: string; status: string; origin?: string; keywords: string[];
-  lastActivity?: string; related: Related[];
+  lastActivity?: string; outOfScope: string; related: Related[];
 }
 export interface Recording {
   id: string; hubId: string; title: string; date?: string; durationMin?: number;
@@ -58,7 +67,7 @@ export interface Task {
   projectId?: string; projectBy?: string; confidence?: string;
   sourceId?: string; sourceDate?: string;
   closedAt?: string; closedByKind?: string; closedById?: string; closedByEvidence?: string;
-  lastSeenId?: string; related: Related[];
+  lastSeenId?: string; ownerPersonId?: string; related: Related[];
 }
 export interface Question {
   id: string; hubId: string; text: string; why: string; status: string; answer: string;
@@ -70,10 +79,25 @@ export interface Insight {
   projectId?: string; projectBy?: string; confidence?: string;
   sourceId?: string; sourceDate?: string; related: Related[];
 }
+export interface Person {
+  id: string; hubId: string; name: string; email: string; title: string; organisation: string;
+  funFacts: string; notes: string; talkingPoints: string; aliases: string[]; lastInteraction?: string; isMe: boolean;
+}
+export interface TaskUpdate {
+  id: string; text: string; occurredOn?: string; kind: string; source: string;
+  taskId?: string; recordingId?: string; authorId?: string;
+}
+export interface Commitment {
+  id: string; text: string; due?: string; status: string; direction: string; madeOn?: string; closedAt?: string;
+  evidence: string; personId?: string; taskId?: string; projectId?: string; recordingId?: string;
+}
+export interface ProjectMember { id: string; name: string; role: string; personId?: string; projectId?: string }
 export interface HubData {
   projects: Project[]; recordings: Recording[]; updates: ProjectUpdate[];
   tasks: Task[]; questions: Question[]; insights: Insight[];
   links: { recordingId: string; projectId: string }[];
+  people: Person[]; taskUpdates: TaskUpdate[]; commitments: Commitment[]; members: ProjectMember[];
+  attendance: { personId: string; recordingId: string }[];
 }
 
 async function fetchAll<T>(fn: (o: IGetAllOptions) => Promise<IOperationResult<T[]>>, options: IGetAllOptions): Promise<T[]> {
@@ -91,10 +115,10 @@ async function fetchAll<T>(fn: (o: IGetAllOptions) => Promise<IOperationResult<T
 const ACTIVE = 'statecode eq 0';
 
 export async function loadHub(): Promise<HubData> {
-  const [p, r, u, t, q, i, l] = await Promise.all([
+  const [p, r, u, t, q, i, l, pe, tu, cm, pm, at] = await Promise.all([
     fetchAll((o) => Ghdai_hubprojectsService.getAll(o), {
       filter: ACTIVE,
-      select: ['ghdai_hubprojectid', 'ghdai_hubid', 'ghdai_name', 'ghdai_description', 'ghdai_kind', 'ghdai_status', 'ghdai_origin', 'ghdai_keywords', 'ghdai_lastactivity', 'ghdai_relatedjson'],
+      select: ['ghdai_hubprojectid', 'ghdai_hubid', 'ghdai_name', 'ghdai_description', 'ghdai_kind', 'ghdai_status', 'ghdai_origin', 'ghdai_keywords', 'ghdai_lastactivity', 'ghdai_outofscope', 'ghdai_relatedjson'],
     }),
     fetchAll((o) => Ghdai_hubrecordingsService.getAll(o), {
       filter: ACTIVE,
@@ -106,7 +130,7 @@ export async function loadHub(): Promise<HubData> {
     }),
     fetchAll((o) => Ghdai_hubtasksService.getAll(o), {
       filter: ACTIVE,
-      select: ['ghdai_hubtaskid', 'ghdai_hubid', 'ghdai_text', 'ghdai_owner', 'ghdai_due', 'ghdai_priority', 'ghdai_status', 'ghdai_evidence', '_ghdai_project_value', 'ghdai_projectby', 'ghdai_projectconfidence', '_ghdai_sourcerecording_value', 'ghdai_sourcedate', 'ghdai_closedat', 'ghdai_closedbykind', '_ghdai_closedbyrecording_value', 'ghdai_closedbyevidence', '_ghdai_lastseenrecording_value', 'ghdai_relatedjson'],
+      select: ['ghdai_hubtaskid', 'ghdai_hubid', 'ghdai_text', 'ghdai_owner', 'ghdai_due', 'ghdai_priority', 'ghdai_status', 'ghdai_evidence', '_ghdai_project_value', 'ghdai_projectby', 'ghdai_projectconfidence', '_ghdai_sourcerecording_value', 'ghdai_sourcedate', 'ghdai_closedat', 'ghdai_closedbykind', '_ghdai_closedbyrecording_value', 'ghdai_closedbyevidence', '_ghdai_lastseenrecording_value', '_ghdai_ownerperson_value', 'ghdai_relatedjson'],
     }),
     fetchAll((o) => Ghdai_hubquestionsService.getAll(o), {
       filter: ACTIVE,
@@ -119,6 +143,25 @@ export async function loadHub(): Promise<HubData> {
     fetchAll((o) => Ghdai_hubrecording_hubprojectsetService.getAll(o), {
       select: ['ghdai_hubrecordingid', 'ghdai_hubprojectid'],
     }),
+    fetchAll((o) => Ghdai_hubpersonsService.getAll(o), {
+      filter: ACTIVE,
+      select: ['ghdai_hubpersonid', 'ghdai_hubid', 'ghdai_name', 'ghdai_email', 'ghdai_title', 'ghdai_organisation', 'ghdai_funfacts', 'ghdai_notes', 'ghdai_talkingpoints', 'ghdai_aliases', 'ghdai_lastinteraction', 'ghdai_isme'],
+    }),
+    fetchAll((o) => Ghdai_hubtaskupdatesService.getAll(o), {
+      filter: ACTIVE,
+      select: ['ghdai_hubtaskupdateid', 'ghdai_text', 'ghdai_occurredon', 'ghdai_kind', 'ghdai_source', '_ghdai_task_value', '_ghdai_sourcerecording_value', '_ghdai_author_value', 'createdon'],
+    }),
+    fetchAll((o) => Ghdai_hubcommitmentsService.getAll(o), {
+      filter: ACTIVE,
+      select: ['ghdai_hubcommitmentid', 'ghdai_text', 'ghdai_due', 'ghdai_status', 'ghdai_direction', 'ghdai_madeon', 'ghdai_closedat', 'ghdai_evidence', '_ghdai_person_value', '_ghdai_task_value', '_ghdai_project_value', '_ghdai_sourcerecording_value'],
+    }),
+    fetchAll((o) => Ghdai_hubprojectmembersService.getAll(o), {
+      filter: ACTIVE,
+      select: ['ghdai_hubprojectmemberid', 'ghdai_name', 'ghdai_role', '_ghdai_person_value', '_ghdai_project_value'],
+    }),
+    fetchAll((o) => Ghdai_hubperson_hubrecordingsetService.getAll(o), {
+      select: ['ghdai_hubpersonid', 'ghdai_hubrecordingid'],
+    }),
   ]);
 
   return {
@@ -126,7 +169,7 @@ export async function loadHub(): Promise<HubData> {
       id: x.ghdai_hubprojectid, hubId: x.ghdai_hubid ?? '', name: x.ghdai_name, description: x.ghdai_description ?? '',
       kind: label(PROJECT_KINDS, x.ghdai_kind), status: label(PROJECT_STATUSES, x.ghdai_status) ?? 'active',
       origin: label(ORIGINS, x.ghdai_origin), keywords: splitList(x.ghdai_keywords),
-      lastActivity: x.ghdai_lastactivity, related: parseRelated(x.ghdai_relatedjson),
+      lastActivity: x.ghdai_lastactivity, outOfScope: x.ghdai_outofscope ?? '', related: parseRelated(x.ghdai_relatedjson),
     })),
     recordings: r.map((x) => ({
       id: x.ghdai_hubrecordingid, hubId: x.ghdai_hubid ?? '', title: x.ghdai_title, date: x.ghdai_date,
@@ -144,7 +187,7 @@ export async function loadHub(): Promise<HubData> {
       confidence: label(CONFIDENCES, x.ghdai_projectconfidence), sourceId: x._ghdai_sourcerecording_value,
       sourceDate: x.ghdai_sourcedate, closedAt: x.ghdai_closedat,
       closedByKind: label(CLOSED_BY, x.ghdai_closedbykind), closedById: x._ghdai_closedbyrecording_value,
-      closedByEvidence: x.ghdai_closedbyevidence, lastSeenId: x._ghdai_lastseenrecording_value, related: parseRelated(x.ghdai_relatedjson),
+      closedByEvidence: x.ghdai_closedbyevidence, lastSeenId: x._ghdai_lastseenrecording_value, ownerPersonId: x._ghdai_ownerperson_value, related: parseRelated(x.ghdai_relatedjson),
     })),
     questions: q.map((x) => ({
       id: x.ghdai_hubquestionid, hubId: x.ghdai_hubid ?? '', text: x.ghdai_text, why: x.ghdai_why ?? '',
@@ -160,6 +203,25 @@ export async function loadHub(): Promise<HubData> {
       sourceDate: x.ghdai_sourcedate, related: parseRelated(x.ghdai_relatedjson),
     })),
     links: l.map((x) => ({ recordingId: x.ghdai_hubrecordingid, projectId: x.ghdai_hubprojectid })),
+    people: pe.map((x) => ({
+      id: x.ghdai_hubpersonid, hubId: x.ghdai_hubid ?? '', name: x.ghdai_name, email: x.ghdai_email ?? '', title: x.ghdai_title ?? '',
+      organisation: x.ghdai_organisation ?? '', funFacts: x.ghdai_funfacts ?? '', notes: x.ghdai_notes ?? '',
+      talkingPoints: x.ghdai_talkingpoints ?? '', aliases: splitList(x.ghdai_aliases), lastInteraction: x.ghdai_lastinteraction,
+      isMe: !!x.ghdai_isme,
+    })),
+    taskUpdates: tu.map((x) => ({
+      id: x.ghdai_hubtaskupdateid, text: x.ghdai_text, occurredOn: x.ghdai_occurredon ?? x.createdon,
+      kind: label(UPDATE_KINDS, x.ghdai_kind) ?? 'comment', source: label(SOURCES, x.ghdai_source) ?? 'app',
+      taskId: x._ghdai_task_value, recordingId: x._ghdai_sourcerecording_value, authorId: x._ghdai_author_value,
+    })),
+    commitments: cm.map((x) => ({
+      id: x.ghdai_hubcommitmentid, text: x.ghdai_text, due: x.ghdai_due, status: label(COMMITMENT_STATUSES, x.ghdai_status) ?? 'open',
+      direction: label(DIRECTIONS, x.ghdai_direction) ?? 'i owe them', madeOn: x.ghdai_madeon, closedAt: x.ghdai_closedat,
+      evidence: x.ghdai_evidence ?? '', personId: x._ghdai_person_value, taskId: x._ghdai_task_value,
+      projectId: x._ghdai_project_value, recordingId: x._ghdai_sourcerecording_value,
+    })),
+    members: pm.map((x) => ({ id: x.ghdai_hubprojectmemberid, name: x.ghdai_name, role: x.ghdai_role ?? '', personId: x._ghdai_person_value, projectId: x._ghdai_project_value })),
+    attendance: at.map((x) => ({ personId: x.ghdai_hubpersonid, recordingId: x.ghdai_hubrecordingid })),
   };
 }
 
@@ -193,4 +255,83 @@ export async function answerQuestion(id: string, answer: string) {
 
 export async function reopenQuestion(id: string) {
   check(await Ghdai_hubquestionsService.update(id, { ghdai_answer: null, ghdai_status: value(Q_STATUSES, 'open') } as never));
+}
+
+const newHubId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+const bind = (set: string, id?: string) => (id ? `/${set}(${id})` : undefined);
+function created<T>(r: IOperationResult<T>): T {
+  check(r);
+  return r.data;
+}
+
+export async function addTaskUpdate(taskId: string, text: string, kind: (typeof UPDATE_KINDS)[number], authorId?: string): Promise<TaskUpdate> {
+  const now = new Date().toISOString();
+  const rec = created(await Ghdai_hubtaskupdatesService.create({
+    ghdai_hubid: newHubId('tu'), ghdai_text: text, ghdai_occurredon: now,
+    ghdai_kind: value(UPDATE_KINDS, kind), ghdai_source: value(SOURCES, 'app'),
+    'ghdai_task@odata.bind': bind('ghdai_hubtasks', taskId),
+    ...(authorId ? { 'ghdai_author@odata.bind': bind('ghdai_hubpersons', authorId) } : {}),
+  } as never));
+  return { id: rec.ghdai_hubtaskupdateid, text, occurredOn: now, kind, source: 'app', taskId, authorId };
+}
+
+export interface NewTask { text: string; ownerPersonId?: string; ownerName: string; projectId?: string; priority: 'high' | 'normal'; due?: string }
+export async function createTask(t: NewTask): Promise<Task> {
+  const now = new Date().toISOString();
+  const hubId = newHubId('t');
+  const rec = created(await Ghdai_hubtasksService.create({
+    ghdai_hubid: hubId, ghdai_text: t.text, ghdai_owner: t.ownerName, ghdai_due: t.due || undefined,
+    ghdai_priority: value(PRIORITIES, t.priority), ghdai_status: value(TASK_STATUSES, 'open'),
+    ghdai_projectby: value(ASSIGNED_BY, 'manual'), ghdai_hubcreated: now, ghdai_hubupdated: now,
+    ...(t.projectId ? { 'ghdai_project@odata.bind': bind('ghdai_hubprojects', t.projectId) } : {}),
+    ...(t.ownerPersonId ? { 'ghdai_ownerperson@odata.bind': bind('ghdai_hubpersons', t.ownerPersonId) } : {}),
+  } as never));
+  return {
+    id: rec.ghdai_hubtaskid, hubId, text: t.text, owner: t.ownerName, due: t.due, priority: t.priority, status: 'open',
+    evidence: '', projectId: t.projectId, projectBy: 'manual', ownerPersonId: t.ownerPersonId, related: [],
+  };
+}
+
+export type PersonEdit = Partial<Pick<Person, 'funFacts' | 'talkingPoints' | 'notes' | 'title' | 'organisation' | 'email'>>;
+export async function updatePerson(id: string, e: PersonEdit) {
+  const map: Record<keyof PersonEdit, string> = {
+    funFacts: 'ghdai_funfacts', talkingPoints: 'ghdai_talkingpoints', notes: 'ghdai_notes',
+    title: 'ghdai_title', organisation: 'ghdai_organisation', email: 'ghdai_email',
+  };
+  const body: Record<string, string | null> = {};
+  (Object.keys(e) as (keyof PersonEdit)[]).forEach((k) => { body[map[k]] = e[k]?.trim() || null; });
+  check(await Ghdai_hubpersonsService.update(id, body as never));
+}
+
+export interface NewCommitment { text: string; personId: string; direction: (typeof DIRECTIONS)[number]; due?: string; projectId?: string; taskId?: string }
+export async function createCommitment(c: NewCommitment): Promise<Commitment> {
+  const today = new Date().toISOString().slice(0, 10);
+  const rec = created(await Ghdai_hubcommitmentsService.create({
+    ghdai_hubid: newHubId('c'), ghdai_text: c.text, ghdai_due: c.due || undefined, ghdai_madeon: today,
+    ghdai_status: value(COMMITMENT_STATUSES, 'open'), ghdai_direction: value(DIRECTIONS, c.direction), ghdai_source: value(SOURCES, 'app'),
+    'ghdai_person@odata.bind': bind('ghdai_hubpersons', c.personId),
+    ...(c.projectId ? { 'ghdai_project@odata.bind': bind('ghdai_hubprojects', c.projectId) } : {}),
+    ...(c.taskId ? { 'ghdai_task@odata.bind': bind('ghdai_hubtasks', c.taskId) } : {}),
+  } as never));
+  return { id: rec.ghdai_hubcommitmentid, text: c.text, due: c.due, status: 'open', direction: c.direction, madeOn: today, evidence: '', personId: c.personId, projectId: c.projectId, taskId: c.taskId };
+}
+
+export async function setCommitmentStatus(id: string, status: (typeof COMMITMENT_STATUSES)[number]): Promise<Partial<Commitment>> {
+  const closedAt = status === 'open' ? null : new Date().toISOString();
+  check(await Ghdai_hubcommitmentsService.update(id, { ghdai_status: value(COMMITMENT_STATUSES, status), ghdai_closedat: closedAt } as never));
+  return { status, closedAt: closedAt ?? undefined };
+}
+
+export async function addProjectMember(personId: string, personName: string, projectId: string, projectName: string, role: string): Promise<ProjectMember> {
+  const name = `${personName} - ${projectName}`.slice(0, 300);
+  const rec = created(await Ghdai_hubprojectmembersService.create({
+    ghdai_hubid: newHubId('pm'), ghdai_name: name, ghdai_role: role,
+    'ghdai_person@odata.bind': bind('ghdai_hubpersons', personId),
+    'ghdai_project@odata.bind': bind('ghdai_hubprojects', projectId),
+  } as never));
+  return { id: rec.ghdai_hubprojectmemberid, name, role, personId, projectId };
+}
+
+export async function removeProjectMember(id: string) {
+  check(await Ghdai_hubprojectmembersService.delete(id));
 }

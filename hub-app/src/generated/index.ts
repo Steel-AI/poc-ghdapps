@@ -5,19 +5,29 @@
 
 // Models
 export * as CommonModels from './models/CommonModels';
+export * as Ghdai_hubcommitmentsModel from './models/Ghdai_hubcommitmentsModel';
 export * as Ghdai_hubinsightsModel from './models/Ghdai_hubinsightsModel';
+export * as Ghdai_hubperson_hubrecordingsetModel from './models/Ghdai_hubperson_hubrecordingsetModel';
+export * as Ghdai_hubpersonsModel from './models/Ghdai_hubpersonsModel';
+export * as Ghdai_hubprojectmembersModel from './models/Ghdai_hubprojectmembersModel';
 export * as Ghdai_hubprojectsModel from './models/Ghdai_hubprojectsModel';
 export * as Ghdai_hubprojectupdatesModel from './models/Ghdai_hubprojectupdatesModel';
 export * as Ghdai_hubquestionsModel from './models/Ghdai_hubquestionsModel';
 export * as Ghdai_hubrecording_hubprojectsetModel from './models/Ghdai_hubrecording_hubprojectsetModel';
 export * as Ghdai_hubrecordingsModel from './models/Ghdai_hubrecordingsModel';
 export * as Ghdai_hubtasksModel from './models/Ghdai_hubtasksModel';
+export * as Ghdai_hubtaskupdatesModel from './models/Ghdai_hubtaskupdatesModel';
 
 // Services
+export * from './services/Ghdai_hubcommitmentsService';
 export * from './services/Ghdai_hubinsightsService';
+export * from './services/Ghdai_hubperson_hubrecordingsetService';
+export * from './services/Ghdai_hubpersonsService';
+export * from './services/Ghdai_hubprojectmembersService';
 export * from './services/Ghdai_hubprojectsService';
 export * from './services/Ghdai_hubprojectupdatesService';
 export * from './services/Ghdai_hubquestionsService';
 export * from './services/Ghdai_hubrecording_hubprojectsetService';
 export * from './services/Ghdai_hubrecordingsService';
 export * from './services/Ghdai_hubtasksService';
+export * from './services/Ghdai_hubtaskupdatesService';

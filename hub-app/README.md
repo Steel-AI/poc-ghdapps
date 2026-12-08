@@ -8,8 +8,11 @@ A Power Apps code app over the enablement hub data in Dataverse. It replaces the
 - **Questions:** an inbox with inline answer and reopen.
 - **Insights:** search, filter by theme and match confidence, and group by project.
 - **Recordings:** a list with kind, date and participants, plus a detail page with the summary and everything extracted from it.
+- **People:** everyone from the recordings, with fun facts, commitments, project roles, shared meetings and talking points for the next chat.
+- **Brain (home):** a daily review (due work, stale questions, resurfaced insights, people to reconnect with), a graph of projects and people with backlinks, and an activity heatmap with a day journal. See the second-brain comparison for the reasoning.
+- **Agent:** a placeholder for the Copilot Studio agent.
 
-Edits are deliberately light: approve or dismiss suggested projects, answer or reopen questions, and close or reopen tasks. Everything else is read-only. Dismissing a project sets its status to archived; it can be restored.
+Edits: approve or dismiss suggested projects, answer or reopen questions, add tasks, comment on tasks, close or reopen them, and keep people's fun facts, notes, talking points, commitments and project roles. Dismissing a project sets its status to archived; it can be restored.
 
 ## Dataverse
 
@@ -23,6 +26,12 @@ Everything lives in the `GHDEnablementHub` solution (publisher `GHDAIEnablement`
 | Hub task | `ghdai_hubtask` | Lookups to project and to source, closing and last-seen recordings |
 | Hub question | `ghdai_hubquestion` | Lookups to project and source recording |
 | Hub insight | `ghdai_hubinsight` | Lookups to project and source recording |
+| Hub person | `ghdai_hubperson` | Many-to-many with recordings (`ghdai_hubperson_hubrecording`) for attendance |
+| Hub task update | `ghdai_hubtaskupdate` | Comments, progress and closing evidence on a task |
+| Hub commitment | `ghdai_hubcommitment` | Promises to or from a person, optionally tied to a task or project |
+| Hub project member | `ghdai_hubprojectmember` | A person's role on a project |
+
+The full column list for the newer tables, which the transcript automation and agent write to, is in `dataverse/SCHEMA.md`.
 
 Each table has a `ghdai_hubid` column with an alternate key, so re-running the import updates rows rather than duplicating them. `related_json` is stored as plain text in `ghdai_relatedjson`.
 
@@ -37,12 +46,17 @@ $env:DATAVERSE_URL = "https://<org>.crm3.dynamics.com"
 $env:TENANT_ID = "<tenant-id>"
 $env:DATAVERSE_UPN = "<you@ghd.com>"
 $env:HUB_CSV_DIR = "<path to the export>\csv"
+$env:HUB_ME_NAME = "<your full name>"
 cd dataverse
 python sol.py      # the GHDEnablementHub solution
 python schema.py   # tables, columns and global choices
 python rels.py     # lookups, the many-to-many and Hub ID keys
 python pub.py      # publish and wait for the keys to become active
 python load.py     # upsert the CSVs in order, then link recordings to projects
+python schema2.py  # people, task updates, commitments, project members
+python rels2.py    # their lookups, attendance and keys
+python pub2.py     # publish and wait for keys
+python seed_people.py  # people and attendance from participants, task owners, closing evidence
 ```
 
 Do not commit the export CSVs: the data is GHD Internal.

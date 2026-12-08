@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
-import type { HubData, Project, Recording, Task, Question } from './hub';
+import type {
+  HubData, Project, Recording, Task, Question, Person, NewTask, PersonEdit, NewCommitment, Commitment, UPDATE_KINDS,
+} from './hub';
 import type { Route } from './route';
 
 export interface Hub {
@@ -9,14 +11,23 @@ export interface Hub {
   go: (r: Route) => void;
   project: (id?: string) => Project | undefined;
   recording: (id?: string) => Recording | undefined;
+  person: (id?: string) => Person | undefined;
+  me?: Person;
   toast: string;
   busy: Set<string>;
-  approveProject: (id: string) => Promise<void>;
-  dismissProject: (id: string) => Promise<void>;
-  reactivateProject: (id: string) => Promise<void>;
-  toggleTask: (t: Task) => Promise<void>;
-  answer: (q: Question, text: string) => Promise<void>;
-  reopen: (q: Question) => Promise<void>;
+  approveProject: (id: string) => Promise<boolean>;
+  dismissProject: (id: string) => Promise<boolean>;
+  reactivateProject: (id: string) => Promise<boolean>;
+  toggleTask: (t: Task) => Promise<boolean>;
+  answer: (q: Question, text: string) => Promise<boolean>;
+  reopen: (q: Question) => Promise<boolean>;
+  addUpdate: (t: Task, text: string, kind: (typeof UPDATE_KINDS)[number]) => Promise<boolean>;
+  newTask: (t: NewTask) => Promise<boolean>;
+  editPerson: (p: Person, e: PersonEdit) => Promise<boolean>;
+  addCommitment: (c: NewCommitment) => Promise<boolean>;
+  setCommitment: (c: Commitment, status: 'open' | 'done' | 'dropped') => Promise<boolean>;
+  addMember: (p: Person, projectId: string, role: string) => Promise<boolean>;
+  removeMember: (id: string) => Promise<boolean>;
   reload: () => void;
 }
 

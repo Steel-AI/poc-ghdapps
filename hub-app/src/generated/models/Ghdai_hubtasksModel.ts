@@ -53,6 +53,7 @@ export interface Ghdai_hubtasksBase {
   ghdai_hubupdated?: string;
   "ghdai_lastseenrecording@odata.bind"?: string;
   ghdai_owner?: string;
+  "ghdai_ownerperson@odata.bind"?: string;
   ghdai_priority?: Ghdai_hubtasksghdai_priority;
   "ghdai_project@odata.bind"?: string;
   ghdai_projectby?: Ghdai_hubtasksghdai_projectby;
@@ -90,6 +91,8 @@ export interface Ghdai_hubtasks extends Ghdai_hubtasksBase {
   _ghdai_closedbyrecording_value?: string;
   ghdai_lastseenrecording?: object;
   _ghdai_lastseenrecording_value?: string;
+  ghdai_ownerperson?: object;
+  _ghdai_ownerperson_value?: string;
   ghdai_project?: object;
   _ghdai_project_value?: string;
   ghdai_sourcerecording?: object;

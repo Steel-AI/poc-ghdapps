@@ -9,6 +9,8 @@ import { Tasks } from './views/Tasks';
 import { Questions } from './views/Questions';
 import { Insights } from './views/Insights';
 import { Recordings, RecordingDetail } from './views/Recordings';
+import { People, PersonDetail } from './views/People';
+import { Agent } from './views/Agent';
 
 const NAV: { v: View; l: string }[] = [
   { v: 'home', l: 'Home' },
@@ -16,18 +18,20 @@ const NAV: { v: View; l: string }[] = [
   { v: 'tasks', l: 'Tasks' },
   { v: 'questions', l: 'Questions' },
   { v: 'insights', l: 'Insights' },
+  { v: 'people', l: 'People' },
   { v: 'recordings', l: 'Recordings' },
+  { v: 'agent', l: 'Agent' },
 ];
 const TITLES: Record<View, string> = {
   home: 'Brain', projects: 'Projects', project: '', tasks: 'Tasks', questions: 'Questions',
-  insights: 'Insights', recordings: 'Recordings', recording: '',
+  insights: 'Insights', recordings: 'Recordings', recording: '', people: 'People', person: '', agent: 'Agent',
 };
-const SEARCHABLE: View[] = ['projects', 'tasks', 'questions', 'insights', 'recordings'];
+const SEARCHABLE: View[] = ['projects', 'tasks', 'questions', 'insights', 'recordings', 'people'];
 
 function Shell() {
-  const { data, error, route, toast, project, recording, reload, go } = useHub();
+  const { data, error, route, toast, project, recording, person, reload, go } = useHub();
   const [queries, setQueries] = useState<Partial<Record<View, string>>>({});
-  const section: View = route.view === 'project' ? 'projects' : route.view === 'recording' ? 'recordings' : route.view;
+  const section: View = route.view === 'project' ? 'projects' : route.view === 'recording' ? 'recordings' : route.view === 'person' ? 'people' : route.view;
   const q = queries[section] ?? '';
   const setQ = (v: string) => setQueries((s) => ({ ...s, [section]: v }));
 
@@ -37,9 +41,11 @@ function Shell() {
     questions: data.questions.filter((x) => x.status === 'open').length,
     insights: data.insights.length,
     recordings: data.recordings.length,
+    people: data.people.filter((p) => !p.isMe).length,
   } : {};
   const title = route.view === 'project' ? project(route.id)?.name ?? 'Project'
-    : route.view === 'recording' ? recording(route.id)?.title ?? 'Recording' : TITLES[route.view];
+    : route.view === 'recording' ? recording(route.id)?.title ?? 'Recording'
+    : route.view === 'person' ? person(route.id)?.name ?? 'Person' : TITLES[route.view];
 
   let body = null;
   if (data) {
@@ -52,6 +58,9 @@ function Shell() {
       case 'insights': body = <Insights q={q} />; break;
       case 'recordings': body = <Recordings q={q} />; break;
       case 'recording': body = <RecordingDetail />; break;
+      case 'people': body = <People q={q} />; break;
+      case 'person': body = <PersonDetail />; break;
+      case 'agent': body = <Agent />; break;
     }
   }
 
@@ -71,7 +80,7 @@ function Shell() {
         </nav>
         <div className="foot">
           <div><span className={`status-dot ${data ? 'live' : ''}`} />{data ? <strong>Connected to Dataverse</strong> : 'Loading…'}</div>
-          <div style={{ marginTop: 8 }}>Approve suggested projects, answer questions and close tasks here. Everything else is read-only.</div>
+          <div style={{ marginTop: 8 }}>Approve projects, answer questions, update and add tasks, and keep notes on people here.</div>
           {data ? <div style={{ marginTop: 8 }}><button className="expander" onClick={reload}>Refresh data</button></div> : null}
         </div>
       </aside>

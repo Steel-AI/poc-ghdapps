@@ -47,6 +47,7 @@ export interface Ghdai_hubprojectsBase {
   ghdai_name: string;
   ghdai_note?: string;
   ghdai_origin?: Ghdai_hubprojectsghdai_origin;
+  ghdai_outofscope?: string;
   ghdai_relatedjson?: string;
   ghdai_status?: Ghdai_hubprojectsghdai_status;
   "ghdai_suggestedbyrecording@odata.bind"?: string;

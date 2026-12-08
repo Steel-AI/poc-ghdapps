@@ -5,10 +5,38 @@
  */
 
 export const dataSourcesInfo = {
+  "ghdai_hubcommitments": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ghdai_hubcommitmentid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
   "ghdai_hubinsights": {
     "tableId": "",
     "version": "",
     "primaryKey": "ghdai_hubinsightid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ghdai_hubperson_hubrecordingset": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ghdai_hubperson_hubrecordingid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ghdai_hubpersons": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ghdai_hubpersonid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ghdai_hubprojectmembers": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ghdai_hubprojectmemberid",
     "dataSourceType": "Dataverse",
     "apis": {}
   },
@@ -51,6 +79,13 @@ export const dataSourcesInfo = {
     "tableId": "",
     "version": "",
     "primaryKey": "ghdai_hubtaskid",
+    "dataSourceType": "Dataverse",
+    "apis": {}
+  },
+  "ghdai_hubtaskupdates": {
+    "tableId": "",
+    "version": "",
+    "primaryKey": "ghdai_hubtaskupdateid",
     "dataSourceType": "Dataverse",
     "apis": {}
   }

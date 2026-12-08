@@ -224,6 +224,26 @@
           "x-ms-schema-name": "ghdai_owner",
           "maxLength": 100
         },
+        "ghdai_ownerperson": {
+          "type": "string",
+          "title": "Owner (person)",
+          "x-ms-dataverse-attribute": "ghdai_ownerperson",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ghdai_ownerperson",
+          "x-ms-dataverse-navigation-properties": [
+            "ghdai_ownerperson"
+          ]
+        },
+        "ghdai_ownerpersonname": {
+          "type": "string",
+          "title": "ghdai_ownerpersonname",
+          "x-ms-dataverse-attribute": "ghdai_ownerpersonname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ghdai_ownerpersonName",
+          "x-ms-dataverse-attribute-of": "ghdai_ownerperson",
+          "x-ms-read-only": true,
+          "maxLength": 200
+        },
         "ghdai_priority": {
           "type": "string",
           "title": "Priority",

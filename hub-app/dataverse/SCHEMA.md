@@ -1,0 +1,32 @@
+# GHD Enablement Hub schema additions (stable names)
+
+Solution: `GHDEnablementHub`. Prefix `ghdai`. Choice values start at 223790000 in the order listed.
+Every table has `ghdai_hubid` (text, alternate key) for idempotent upserts: `PATCH /<set>(ghdai_hubid='...')`.
+
+| Table | Logical name | Entity set |
+| --- | --- | --- |
+| Hub person | `ghdai_hubperson` | `ghdai_hubpersons` |
+| Hub task update | `ghdai_hubtaskupdate` | `ghdai_hubtaskupdates` |
+| Hub commitment | `ghdai_hubcommitment` | `ghdai_hubcommitments` |
+| Hub project member | `ghdai_hubprojectmember` | `ghdai_hubprojectmembers` |
+
+## Hub person
+`ghdai_name` (primary), `ghdai_email`, `ghdai_title`, `ghdai_organisation`, `ghdai_funfacts` (memo, one per line), `ghdai_notes` (memo), `ghdai_talkingpoints` (memo, one per line), `ghdai_aliases` (names separated by "; "), `ghdai_lastinteraction` (date only), `ghdai_isme` (yes/no).
+Hub ID convention: `pe-<slug of full name>`, for example `pe-jane-smith`.
+
+## Hub task update
+`ghdai_text` (primary, 850), `ghdai_occurredon` (date and time), `ghdai_kind` (Comment, Progress, Closed evidence), `ghdai_source` (App, Transcript automation, Agent).
+Lookups: `ghdai_task` -> hub task (cascade delete), `ghdai_sourcerecording` -> hub recording, `ghdai_author` -> hub person.
+
+## Hub commitment
+`ghdai_text` (primary, 850), `ghdai_due` (date only), `ghdai_status` (Open, Done, Dropped), `ghdai_direction` (I owe them, They owe me), `ghdai_madeon` (date only), `ghdai_closedat` (date and time), `ghdai_evidence` (memo), `ghdai_source` (App, Transcript automation, Agent).
+Lookups: `ghdai_person`, `ghdai_task`, `ghdai_project`, `ghdai_sourcerecording`.
+
+## Hub project member (person's role on a project)
+`ghdai_name` (primary, for example "Jane Smith - Example project"), `ghdai_role` (text), `ghdai_notes` (memo).
+Lookups: `ghdai_person` (cascade delete), `ghdai_project`.
+
+## Relationships and new columns on existing tables
+- Person and Recording attendance, many-to-many: `ghdai_hubperson_hubrecording` (navigation property has the same name; intersect set `ghdai_hubperson_hubrecordingset`).
+- Hub task: new lookup `ghdai_ownerperson` -> hub person (the existing text `ghdai_owner` is kept).
+- Hub project: new `ghdai_outofscope` (memo, 10,000). `ghdai_description` is memo, raised to 20,000.
