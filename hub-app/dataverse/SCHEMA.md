@@ -36,3 +36,4 @@ Lookups: `ghdai_person` (cascade delete), `ghdai_project`.
 - `ghdai_upn` (text 200): user principal name. `ghdai_email` stays as the mail address.
 - `ghdai_entramatch` (choice): Linked, Linked manually, Ambiguous, No match, External, Needs review. Never overwrite "Linked manually".
 - `ghdai_entramatchnote` (text 1000): why a person isn't linked, and any candidate accounts.
+- `ghdai_entramatch` also has **Linked (best guess)** (223790006): linked automatically from meeting context. The note explains why and lists the alternatives. The app lets the user confirm it (which sets "Linked manually") or change it.

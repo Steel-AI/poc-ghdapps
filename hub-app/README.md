@@ -60,6 +60,10 @@ python pub2.py     # publish and wait for keys
 python seed_people.py  # people and attendance from participants, task owners, closing evidence
 python schema3.py  # Entra link columns on Hub person
 python entra_match.py  # link people to Entra by email or exact name; writes entra_review.json
+python link_plan.py   # dry run: exact and best-guess links for connected people (writes plan.json)
+python link_apply.py  # apply plan.json (never touches Linked manually)
+python link_exact_all.py  # exact-only links for everyone else
+python merge_people.py # merge rows that resolve to the same Entra profile
 ```
 
 Do not commit the export CSVs: the data is GHD Internal.

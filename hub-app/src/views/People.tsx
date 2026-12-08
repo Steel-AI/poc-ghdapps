@@ -87,6 +87,7 @@ export function People({ q }: { q: string }) {
                   {s.owing ? <span className="chip mine">owes you {s.owing}</span> : null}
                   {p.funFacts ? <span className="chip theme">fun facts</span> : null}
                   {!p.entraId ? <span className="chip age" title={p.entraNote}>{p.entraMatch === 'external' ? 'external' : 'not linked'}</span> : null}
+                  {p.entraMatch === 'linked (best guess)' ? <span className="guess-mark" title={p.entraNote}>best guess</span> : null}
                 </div>
               </a>
             );

@@ -29,7 +29,7 @@ export const UPDATE_KINDS = ['comment', 'progress', 'closed evidence'] as const;
 export const SOURCES = ['app', 'transcript automation', 'agent'] as const;
 export const COMMITMENT_STATUSES = ['open', 'done', 'dropped'] as const;
 export const DIRECTIONS = ['i owe them', 'they owe me'] as const;
-export const ENTRA_MATCH = ['linked', 'linked manually', 'ambiguous', 'no match', 'external', 'needs review'] as const;
+export const ENTRA_MATCH = ['linked', 'linked manually', 'ambiguous', 'no match', 'external', 'needs review', 'linked (best guess)'] as const;
 
 function label<T extends readonly string[]>(list: T, v: unknown): T[number] | undefined {
   return typeof v === 'number' ? list[v - O] : undefined;
@@ -353,4 +353,10 @@ export async function linkPersonToEntra(p: Person, u: DirectoryUser | null): Pro
     ...(u ? { ghdai_email: change.email || null, ghdai_title: change.title?.slice(0, 200) || null } : {}),
   } as never));
   return change;
+}
+
+export async function confirmEntraLink(p: Person): Promise<Partial<Person>> {
+  const note = `Best guess confirmed in the app. ${p.entraNote}`.slice(0, 1000);
+  check(await Ghdai_hubpersonsService.update(p.id, { ghdai_entramatch: value(ENTRA_MATCH, 'linked manually'), ghdai_entramatchnote: note } as never));
+  return { entraMatch: 'linked manually', entraNote: note };
 }

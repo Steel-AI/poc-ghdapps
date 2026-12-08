@@ -43,7 +43,7 @@ def find(owner):
 # owners not yet known become people too
 for t in rows("tasks.csv"):
     o = t["owner"].strip()
-    if not o or SKIP.search(o) or o.lower() in ("tech mahindra",) or find(o): continue
+    if not o or SKIP.search(o) or o.lower() in {x.strip().lower() for x in os.environ.get("HUB_EXTERNAL_ORGS", "").split(";") if x.strip()} or find(o): continue
     n, ctx = split(o); person(n, ctx)
 
 def org(p):

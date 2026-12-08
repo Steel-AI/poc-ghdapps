@@ -5,10 +5,24 @@ import type { DirectoryUser, Person } from '../lib/hub';
 import { Avatar } from './Avatar';
 
 export function EntraLink({ p }: { p: Person }) {
-  const { linkEntra, busy } = useHub();
+  const { linkEntra, confirmEntra, busy } = useHub();
   const [picking, setPicking] = useState(false);
   const linked = !!p.entraId;
 
+  if (linked && !picking && p.entraMatch === 'linked (best guess)') {
+    return (
+      <div className="entra guess">
+        <div className="guess-line">
+          <span className="guess-mark" title="Linked automatically from meeting context">best guess</span>
+          <span>Linked to <b>{p.upn || p.email}</b></span>
+          <button className="btn good" disabled={busy.has(p.id)} onClick={() => confirmEntra(p)}>Confirm</button>
+          <button className="btn" onClick={() => setPicking(true)}>Change</button>
+          <button className="ghost-btn" disabled={busy.has(p.id)} onClick={() => linkEntra(p, null)}>Unlink</button>
+        </div>
+        {p.entraNote ? <div className="guess-why">{p.entraNote}</div> : null}
+      </div>
+    );
+  }
   if (linked && !picking) {
     return (
       <div className="entra linked">

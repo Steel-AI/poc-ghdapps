@@ -532,3 +532,10 @@ mark{background:var(--mine-bg);color:var(--mine-ink);border-radius:2px;padding:0
 .pr-main b{font-weight:500}
 .pr-main .muted,.pr-mail{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (hover: hover) and (pointer: fine){.picker-row:hover{background:var(--hover)}}
+
+/* best-guess Entra links */
+.guess-mark{display:inline-flex;align-items:center;font-size:11px;line-height:1.5;padding:0 6px;border-radius:999px;border:1px dashed var(--warn);color:var(--warn);background:transparent;white-space:nowrap}
+.entra.guess{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warn-bg)}
+.guess-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.guess-line b{font-weight:500}
+.guess-why{margin-top:4px;font-size:12px;color:var(--ink-2)}

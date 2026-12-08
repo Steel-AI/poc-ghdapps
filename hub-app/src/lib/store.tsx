@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   loadHub, setProjectStatus, setTaskDone, answerQuestion, reopenQuestion, addTaskUpdate, createTask,
-  updatePerson, createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra,
+  updatePerson, createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra, confirmEntraLink,
   type HubData,
 } from './hub';
 import { Ctx, type Hub } from './context';
@@ -84,6 +84,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
       add('members', await addProjectMember(p.id, p.name, projectId, maps.p.get(projectId)?.name ?? '', role));
     }, 'Project role added'),
     linkEntra: (p, u) => run(p.id, async () => { patch('people', p.id, await linkPersonToEntra(p, u)); }, u ? `Linked to ${u.name}` : 'Unlinked from Entra'),
+    confirmEntra: (p) => run(p.id, async () => { patch('people', p.id, await confirmEntraLink(p)); }, 'Link confirmed'),
     removeMember: (id) => run(id, async () => { await removeProjectMember(id); drop('members', id); }, 'Project role removed'),
     reload: () => { setData(undefined); setError(undefined); setTick((n) => n + 1); },
   };

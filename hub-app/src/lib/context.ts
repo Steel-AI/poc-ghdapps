@@ -29,6 +29,7 @@ export interface Hub {
   addMember: (p: Person, projectId: string, role: string) => Promise<boolean>;
   removeMember: (id: string) => Promise<boolean>;
   linkEntra: (p: Person, u: DirectoryUser | null) => Promise<boolean>;
+  confirmEntra: (p: Person) => Promise<boolean>;
   reload: () => void;
 }
 
