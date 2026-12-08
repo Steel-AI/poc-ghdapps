@@ -1,0 +1,25 @@
+mcs.metadata:
+  componentName: Create hub task
+  description: Creates a new open hub task.
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: ghdai_hubtasks
+  - kind: AutomaticTaskInput
+    propertyName: item
+    description: "JSON object for the new task. Required: \"ghdai_text\" (the task, up to 850 characters), \"ghdai_status\": 223790000 (Open), \"ghdai_priority\" (223790000 High, 223790001 Normal). Optional: \"ghdai_due\" (YYYY-MM-DD), \"ghdai_owner\" (owner name as text), \"ghdai_ownerperson@odata.bind\": \"/ghdai_hubpersons(<guid>)\", \"ghdai_project@odata.bind\": \"/ghdai_hubprojects(<guid>)\", \"ghdai_evidence\" (why the task exists), \"ghdai_sourcerecording@odata.bind\": \"/ghdai_hubrecordings(<guid>)\", \"ghdai_sourcedate\" (YYYY-MM-DD)."
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+
+modelDisplayName: Create hub task
+modelDescription: Creates a new open task in hub tasks (ghdai_hubtask) after checking for duplicates and getting the user's confirmation.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainDataverse
+  connectionProperties:
+    mode: Maker
+
+  operationId: CreateRecord
+
+outputMode: All

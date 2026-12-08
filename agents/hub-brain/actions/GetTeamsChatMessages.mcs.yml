@@ -1,0 +1,25 @@
+mcs.metadata:
+  componentName: Get Teams chat messages
+  description: Fallback read of messages in one Teams chat.
+kind: TaskDialog
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: chatId
+    description: The Teams chat ID from List Teams chats.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: ManualTaskInput
+    propertyName: "'$top'"
+    value: "30"
+
+modelDisplayName: Get Teams chat messages
+modelDescription: Fallback when Work IQ fails: reads recent messages from one Teams chat. Get the chat ID from List Teams chats.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainTeams
+  connectionProperties:
+    mode: Maker
+
+  operationId: GetMessagesFromChat
+
+outputMode: All

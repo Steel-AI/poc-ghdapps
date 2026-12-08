@@ -1,0 +1,15 @@
+mcs.metadata:
+  componentName: Hub data (Dataverse)
+  description: Dataverse MCP server for reading every GHD Enablement Hub table.
+kind: TaskDialog
+modelDisplayName: Hub data (Dataverse)
+modelDescription: Reads GHD Enablement Hub data in Dataverse. Use it to list tables, describe a table's columns and run read queries over any ghdai_hub* table (projects, project updates, recordings, tasks, task updates, questions, insights, commitments, people, project members). Read only: never use it to create, update or delete rows.
+action:
+  kind: InvokeExternalAgentTaskAction
+  connectionReference: ghdai_HubBrainDataverse
+  connectionProperties:
+    mode: Maker
+
+  operationDetails:
+    kind: ModelContextProtocolMetadata
+    operationId: InvokeMCP

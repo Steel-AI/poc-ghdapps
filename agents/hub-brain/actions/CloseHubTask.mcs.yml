@@ -1,0 +1,30 @@
+mcs.metadata:
+  componentName: Close hub task
+  description: Marks a hub task as Done with closing evidence.
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: ghdai_hubtasks
+  - kind: AutomaticTaskInput
+    propertyName: recordId
+    description: The GUID (ghdai_hubtaskid) of the hub task. Look it up with Hub data first; never guess it.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: AutomaticTaskInput
+    propertyName: item
+    description: "JSON object of columns to set. Always exactly: {\"ghdai_status\": 223790001, \"ghdai_closedbykind\": 223790000, \"ghdai_closedat\": \"<now as ISO 8601 UTC>\", \"ghdai_closedbyevidence\": \"<evidence quote or fact, its source and date>\"}. Add \"ghdai_closedbyrecording@odata.bind\": \"/ghdai_hubrecordings(<guid>)\" only when the evidence is a hub recording."
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+
+modelDisplayName: Close hub task
+modelDescription: Closes a hub task (ghdai_hubtask) after the user confirms and only when there is evidence it is done. Afterwards call Add hub task update with kind Closed evidence.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainDataverse
+  connectionProperties:
+    mode: Maker
+
+  operationId: UpdateRecord
+
+outputMode: All

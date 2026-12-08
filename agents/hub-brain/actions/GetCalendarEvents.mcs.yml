@@ -1,0 +1,35 @@
+mcs.metadata:
+  componentName: Get calendar events
+  description: Fallback calendar lookup when Work IQ is unavailable.
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: calendarId
+    value: Calendar
+  - kind: AutomaticTaskInput
+    propertyName: startDateTimeUtc
+    description: Start of the window in UTC, for example 2026-12-01T00:00:00.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: AutomaticTaskInput
+    propertyName: endDateTimeUtc
+    description: End of the window in UTC, for example 2026-12-08T23:59:59.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: AutomaticTaskInput
+    propertyName: search
+    description: Optional text to match in the meeting subject or body.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+
+modelDisplayName: Get calendar events
+modelDescription: Fallback when Work IQ fails: lists the user's meetings between two UTC date-times, optionally filtered by search text.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainOutlook
+  connectionProperties:
+    mode: Maker
+
+  operationId: GetEventsCalendarViewV3
+
+outputMode: All

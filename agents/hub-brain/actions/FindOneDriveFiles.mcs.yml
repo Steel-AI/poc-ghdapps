@@ -1,0 +1,31 @@
+mcs.metadata:
+  componentName: Find OneDrive files
+  description: Fallback file search in OneDrive when Work IQ is unavailable.
+kind: TaskDialog
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: query
+    description: Keywords to search for in file names and content.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: ManualTaskInput
+    propertyName: path
+    value: /
+  - kind: ManualTaskInput
+    propertyName: findMode
+    value: Search
+  - kind: ManualTaskInput
+    propertyName: maxFileCount
+    value: 20
+
+modelDisplayName: Find OneDrive files
+modelDescription: Fallback when Work IQ fails: searches the user's OneDrive for files matching keywords.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainOneDrive
+  connectionProperties:
+    mode: Maker
+
+  operationId: FindFilesByPath
+
+outputMode: All

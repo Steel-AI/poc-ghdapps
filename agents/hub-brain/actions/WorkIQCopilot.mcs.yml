@@ -1,0 +1,15 @@
+mcs.metadata:
+  componentName: Work IQ Copilot
+  description: Work IQ (Microsoft 365 Copilot) MCP server for workspace items.
+kind: TaskDialog
+modelDisplayName: Work IQ Copilot
+modelDescription: Only for Microsoft 365 workspace items that are not in the hub. Never use it for hub projects, tasks, recordings, questions, insights, commitments or people; use Hub data for those. Searches and reasons over the user's Microsoft 365 workspace: emails, meetings and transcripts, Teams chats and channels, and files in OneDrive and SharePoint. Use it to find evidence that a hub task is done, context for a person or project, and decisions made outside the hub.
+action:
+  kind: InvokeExternalAgentTaskAction
+  connectionReference: ghdai_HubBrainWorkIQ
+  connectionProperties:
+    mode: Maker
+
+  operationDetails:
+    kind: ModelContextProtocolMetadata
+    operationId: mcp_m365copilot

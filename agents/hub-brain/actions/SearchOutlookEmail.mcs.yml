@@ -1,0 +1,33 @@
+mcs.metadata:
+  componentName: Search Outlook email
+  description: Fallback email search when Work IQ is unavailable.
+kind: TaskDialog
+inputs:
+  - kind: AutomaticTaskInput
+    propertyName: searchQuery
+    description: Keywords to search for, using Outlook search syntax, for example a subject phrase, a person's name or from:name@ghd.com.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: AutomaticTaskInput
+    propertyName: folderPath
+    description: Mail folder, usually Inbox or Sent Items. Default Inbox.
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+  - kind: ManualTaskInput
+    propertyName: fetchOnlyUnread
+    value: false
+  - kind: ManualTaskInput
+    propertyName: top
+    value: 15
+
+modelDisplayName: Search Outlook email
+modelDescription: Fallback when Work IQ fails: searches the user's Outlook mailbox and returns matching emails.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainOutlook
+  connectionProperties:
+    mode: Maker
+
+  operationId: GetEmailsV3
+
+outputMode: All

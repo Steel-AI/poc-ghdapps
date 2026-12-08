@@ -1,0 +1,23 @@
+mcs.metadata:
+  componentName: List Teams chats
+  description: Fallback list of the user's Teams chats.
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: chatType
+    value: all
+  - kind: ManualTaskInput
+    propertyName: topic
+    value: all
+
+modelDisplayName: List Teams chats
+modelDescription: Fallback when Work IQ fails: lists the user's recent Teams chats with their IDs and topics, to pick a chat for Get Teams chat messages.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainTeams
+  connectionProperties:
+    mode: Maker
+
+  operationId: GetChats
+
+outputMode: All

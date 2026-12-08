@@ -1,0 +1,25 @@
+mcs.metadata:
+  componentName: Add hub task update
+  description: Adds a comment, progress note or closing evidence to a hub task.
+kind: TaskDialog
+inputs:
+  - kind: ManualTaskInput
+    propertyName: entityName
+    value: ghdai_hubtaskupdates
+  - kind: AutomaticTaskInput
+    propertyName: item
+    description: "JSON object for the new task update. Required: \"ghdai_text\" (up to 850 characters), \"ghdai_task@odata.bind\": \"/ghdai_hubtasks(<task guid>)\", \"ghdai_kind\" (223790000 Comment, 223790001 Progress, 223790002 Closed evidence), \"ghdai_source\": 223790002 (always Agent), \"ghdai_occurredon\": \"<now as ISO 8601 UTC>\". Optional: \"ghdai_author@odata.bind\": \"/ghdai_hubpersons(<person guid>)\", \"ghdai_sourcerecording@odata.bind\": \"/ghdai_hubrecordings(<guid>)\"."
+    entity: StringPrebuiltEntity
+    shouldPromptUser: true
+
+modelDisplayName: Add hub task update
+modelDescription: Adds a row to hub task updates (ghdai_hubtaskupdate) linked to a hub task: a comment, a progress note, or the closing evidence after Close hub task.
+action:
+  kind: InvokeConnectorTaskAction
+  connectionReference: ghdai_HubBrainDataverse
+  connectionProperties:
+    mode: Maker
+
+  operationId: CreateRecord
+
+outputMode: All

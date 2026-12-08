@@ -1,0 +1,21 @@
+kind: ConnectionReferencesSourceFile
+connectionReferences:
+  - connectionReferenceLogicalName: ghdai_HubBrainDataverse
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps
+    displayName: Hub Brain - Dataverse
+
+  - connectionReferenceLogicalName: ghdai_HubBrainWorkIQ
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_a365copilotchatmcp
+    displayName: Hub Brain - Work IQ Copilot
+
+  - connectionReferenceLogicalName: ghdai_HubBrainOutlook
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_office365
+    displayName: Hub Brain - Office 365 Outlook
+
+  - connectionReferenceLogicalName: ghdai_HubBrainTeams
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_teams
+    displayName: Hub Brain - Microsoft Teams
+
+  - connectionReferenceLogicalName: ghdai_HubBrainOneDrive
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness
+    displayName: Hub Brain - OneDrive for Business
