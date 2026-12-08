@@ -10,6 +10,7 @@ A Power Apps code app over the enablement hub data in Dataverse. It replaces the
 - **Recordings:** a list with kind, date and participants, plus a detail page with the summary and everything extracted from it.
 - **People:** everyone from the recordings, with fun facts, commitments, project roles, shared meetings and talking points for the next chat.
 - **Brain (home):** a daily review (due work, stale questions, resurfaced insights, people to reconnect with), a graph of projects and people with backlinks, and an activity heatmap with a day journal. See the second-brain comparison for the reasoning.
+- **Profile pictures:** people are linked to Microsoft Entra by object ID, and photos come from the Office 365 Users connector, cached for the browser session, falling back to initials. Unlinked people get a directory picker on their page.
 - **Agent:** a chat with the Hub Brain Copilot Studio agent (`ghdai_hubBrain`) through the Copilot Studio connector, with suggested prompts. If the agent isn't published or a DLP policy blocks the connector, the tab shows an explanation instead of an error.
 
 Edits: approve or dismiss suggested projects, answer or reopen questions, add tasks, comment on tasks, close or reopen them, and keep people's fun facts, notes, talking points, commitments and project roles. Dismissing a project sets its status to archived; it can be restored.
@@ -57,6 +58,8 @@ python schema2.py  # people, task updates, commitments, project members
 python rels2.py    # their lookups, attendance and keys
 python pub2.py     # publish and wait for keys
 python seed_people.py  # people and attendance from participants, task owners, closing evidence
+python schema3.py  # Entra link columns on Hub person
+python entra_match.py  # link people to Entra by email or exact name; writes entra_review.json
 ```
 
 Do not commit the export CSVs: the data is GHD Internal.

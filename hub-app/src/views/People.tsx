@@ -4,6 +4,8 @@ import { href } from '../lib/route';
 import type { Person, Commitment } from '../lib/hub';
 import { Seg, Eyebrow, TaskRow, Limited } from '../components/bits';
 import { fmtDate, matches, plural, daysSince, todayIso } from '../lib/format';
+import { Avatar } from '../components/Avatar';
+import { EntraLink } from '../components/EntraLink';
 
 const lines = (s: string) => s.split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
@@ -33,10 +35,11 @@ export function People({ q }: { q: string }) {
   const idx = usePersonIndex();
   const [sort, setSort] = useState<Sort>('recent');
   const [org, setOrg] = useState('all');
+  const [unlinked, setUnlinked] = useState(false);
   if (!data) return null;
   const orgs = [...new Set(data.people.map((p) => p.organisation).filter(Boolean))].sort();
   const list = data.people
-    .filter((p) => !p.isMe && (org === 'all' || (org === 'none' ? !p.organisation : p.organisation === org)) &&
+    .filter((p) => !p.isMe && (!unlinked || !p.entraId) && (org === 'all' || (org === 'none' ? !p.organisation : p.organisation === org)) &&
       matches(q, p.name, p.title, p.organisation, p.aliases, p.funFacts, p.notes))
     .sort((a, b) => {
       const ia = idx.get(a.id), ib = idx.get(b.id);
@@ -60,6 +63,7 @@ export function People({ q }: { q: string }) {
             <option value="none">Not set</option>
           </select>
         </label>
+        <label><input type="checkbox" checked={unlinked} onChange={(e) => setUnlinked(e.target.checked)} /> Not linked to Entra only ({data.people.filter((p) => !p.isMe && !p.entraId).length})</label>
         <span className="note" style={{ padding: 0 }}>{list.length} {list.length === 1 ? 'person' : 'people'}</span>
       </div>
       {list.length ? (
@@ -69,7 +73,7 @@ export function People({ q }: { q: string }) {
             return (
               <a key={p.id} className="person-card" href={href({ view: 'person', id: p.id })}>
                 <div className="pc-top">
-                  <span className="avatar" aria-hidden="true">{initials(p.name)}</span>
+                  <Avatar name={p.name} entraId={p.entraId} />
                   <div className="pc-name">
                     <div className="t">{p.name}</div>
                     <div className="sub">{[p.title, p.organisation].filter(Boolean).join(' · ') || '\u00a0'}</div>
@@ -82,6 +86,7 @@ export function People({ q }: { q: string }) {
                   {s.owed ? <span className="chip due">you owe {s.owed}</span> : null}
                   {s.owing ? <span className="chip mine">owes you {s.owing}</span> : null}
                   {p.funFacts ? <span className="chip theme">fun facts</span> : null}
+                  {!p.entraId ? <span className="chip age" title={p.entraNote}>{p.entraMatch === 'external' ? 'external' : 'not linked'}</span> : null}
                 </div>
               </a>
             );
@@ -92,7 +97,6 @@ export function People({ q }: { q: string }) {
   );
 }
 
-const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]?.toUpperCase()).join('');
 
 function EditableList({ title, hint, value, onSave, saving, placeholder }: {
   title: string; hint: string; value: string; onSave: (v: string) => Promise<boolean>; saving: boolean; placeholder: string;
@@ -246,7 +250,7 @@ export function PersonDetail() {
       <div className="crumb"><a href={href({ view: 'people' })}>People</a> / {p.name}</div>
       <div className="ppage-head">
         <div className="person-head">
-          <span className="avatar lg" aria-hidden="true">{initials(p.name)}</span>
+          <Avatar name={p.name} entraId={p.entraId} size="lg" />
           <div>
             <div className="line">
               {[p.title, p.organisation].filter(Boolean).join(' · ') || 'No role or organisation yet'}
@@ -262,6 +266,7 @@ export function PersonDetail() {
           </div>
         </div>
         {editing ? <ProfileEditor p={p} onDone={() => setEditing(false)} /> : null}
+        <EntraLink p={p} />
       </div>
 
       <div className="two-col" style={{ marginTop: 20 }}>

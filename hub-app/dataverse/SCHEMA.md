@@ -30,3 +30,9 @@ Lookups: `ghdai_person` (cascade delete), `ghdai_project`.
 - Person and Recording attendance, many-to-many: `ghdai_hubperson_hubrecording` (navigation property has the same name; intersect set `ghdai_hubperson_hubrecordingset`).
 - Hub task: new lookup `ghdai_ownerperson` -> hub person (the existing text `ghdai_owner` is kept).
 - Hub project: new `ghdai_outofscope` (memo, 10,000). `ghdai_description` is memo, raised to 20,000.
+
+## Entra link on Hub person (added 8 December 2026)
+- `ghdai_entraobjectid` (text 100): the Microsoft Entra object ID. **This is the reliable link.** Photos are fetched by it (Office 365 Users `UserPhoto_V2`). New people should set it whenever the attendee's Entra ID is known.
+- `ghdai_upn` (text 200): user principal name. `ghdai_email` stays as the mail address.
+- `ghdai_entramatch` (choice): Linked, Linked manually, Ambiguous, No match, External, Needs review. Never overwrite "Linked manually".
+- `ghdai_entramatchnote` (text 1000): why a person isn't linked, and any candidate accounts.

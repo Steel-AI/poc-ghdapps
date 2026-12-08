@@ -29,6 +29,7 @@ export const UPDATE_KINDS = ['comment', 'progress', 'closed evidence'] as const;
 export const SOURCES = ['app', 'transcript automation', 'agent'] as const;
 export const COMMITMENT_STATUSES = ['open', 'done', 'dropped'] as const;
 export const DIRECTIONS = ['i owe them', 'they owe me'] as const;
+export const ENTRA_MATCH = ['linked', 'linked manually', 'ambiguous', 'no match', 'external', 'needs review'] as const;
 
 function label<T extends readonly string[]>(list: T, v: unknown): T[number] | undefined {
   return typeof v === 'number' ? list[v - O] : undefined;
@@ -82,6 +83,7 @@ export interface Insight {
 export interface Person {
   id: string; hubId: string; name: string; email: string; title: string; organisation: string;
   funFacts: string; notes: string; talkingPoints: string; aliases: string[]; lastInteraction?: string; isMe: boolean;
+  entraId?: string; upn: string; entraMatch?: string; entraNote: string;
 }
 export interface TaskUpdate {
   id: string; text: string; occurredOn?: string; kind: string; source: string;
@@ -145,7 +147,7 @@ export async function loadHub(): Promise<HubData> {
     }),
     fetchAll((o) => Ghdai_hubpersonsService.getAll(o), {
       filter: ACTIVE,
-      select: ['ghdai_hubpersonid', 'ghdai_hubid', 'ghdai_name', 'ghdai_email', 'ghdai_title', 'ghdai_organisation', 'ghdai_funfacts', 'ghdai_notes', 'ghdai_talkingpoints', 'ghdai_aliases', 'ghdai_lastinteraction', 'ghdai_isme'],
+      select: ['ghdai_hubpersonid', 'ghdai_hubid', 'ghdai_name', 'ghdai_email', 'ghdai_title', 'ghdai_organisation', 'ghdai_funfacts', 'ghdai_notes', 'ghdai_talkingpoints', 'ghdai_aliases', 'ghdai_lastinteraction', 'ghdai_isme', 'ghdai_entraobjectid', 'ghdai_upn', 'ghdai_entramatch', 'ghdai_entramatchnote'],
     }),
     fetchAll((o) => Ghdai_hubtaskupdatesService.getAll(o), {
       filter: ACTIVE,
@@ -207,7 +209,8 @@ export async function loadHub(): Promise<HubData> {
       id: x.ghdai_hubpersonid, hubId: x.ghdai_hubid ?? '', name: x.ghdai_name, email: x.ghdai_email ?? '', title: x.ghdai_title ?? '',
       organisation: x.ghdai_organisation ?? '', funFacts: x.ghdai_funfacts ?? '', notes: x.ghdai_notes ?? '',
       talkingPoints: x.ghdai_talkingpoints ?? '', aliases: splitList(x.ghdai_aliases), lastInteraction: x.ghdai_lastinteraction,
-      isMe: !!x.ghdai_isme,
+      isMe: !!x.ghdai_isme, entraId: x.ghdai_entraobjectid || undefined, upn: x.ghdai_upn ?? '',
+      entraMatch: label(ENTRA_MATCH, x.ghdai_entramatch), entraNote: x.ghdai_entramatchnote ?? '',
     })),
     taskUpdates: tu.map((x) => ({
       id: x.ghdai_hubtaskupdateid, text: x.ghdai_text, occurredOn: x.ghdai_occurredon ?? x.createdon,
@@ -334,4 +337,20 @@ export async function addProjectMember(personId: string, personName: string, pro
 
 export async function removeProjectMember(id: string) {
   check(await Ghdai_hubprojectmembersService.delete(id));
+}
+
+export interface DirectoryUser { id: string; name: string; mail: string; upn: string; title: string; department: string; company: string }
+
+export async function linkPersonToEntra(p: Person, u: DirectoryUser | null): Promise<Partial<Person>> {
+  const change: Partial<Person> = u
+    ? { entraId: u.id, upn: u.upn, entraMatch: 'linked manually', entraNote: '', email: p.email || u.mail, title: p.title || u.title }
+    : { entraId: undefined, upn: '', entraMatch: 'needs review', entraNote: 'Unlinked manually.' };
+  check(await Ghdai_hubpersonsService.update(p.id, {
+    ghdai_entraobjectid: change.entraId ?? null,
+    ghdai_upn: change.upn || null,
+    ghdai_entramatch: value(ENTRA_MATCH, change.entraMatch!),
+    ghdai_entramatchnote: change.entraNote || null,
+    ...(u ? { ghdai_email: change.email || null, ghdai_title: change.title?.slice(0, 200) || null } : {}),
+  } as never));
+  return change;
 }

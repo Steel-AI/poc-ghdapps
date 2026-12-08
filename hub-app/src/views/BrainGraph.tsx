@@ -3,6 +3,8 @@ import { useHub } from '../lib/context';
 import { href } from '../lib/route';
 import type { HubData } from '../lib/hub';
 import { fmtDate, plural } from '../lib/format';
+import { Avatar } from '../components/Avatar';
+import { usePhoto } from '../lib/usePhoto';
 
 type Kind = 'project' | 'person' | 'recording';
 interface GNode { id: string; kind: Kind; label: string; weight: number; x: number; y: number; vx: number; vy: number }
@@ -166,7 +168,7 @@ export function BrainGraph() {
                 <g key={n.id} className={`node ${n.kind} ${selected === n.id ? 'sel' : ''} ${dim ? 'dim' : ''}`} transform={`translate(${n.x} ${n.y})`}
                   onClick={() => setSelected(selected === n.id ? null : n.id)} role="button" tabIndex={0} aria-label={`${n.kind}: ${n.label}`}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected(n.id); } }}>
-                  {n.kind === 'person' ? <rect x={-r * 0.8} y={-r * 0.8} width={r * 1.6} height={r * 1.6} transform="rotate(45)" rx={1.5} />
+                  {n.kind === 'person' ? <PersonGlyph entraId={person(n.id.slice(3))?.entraId} r={r} />
                     : n.kind === 'recording' ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={1} />
                     : <circle r={r} />}
                   {labelled(n) ? <text className={n.kind === 'project' ? 'hub' : 'lbl'} y={-r - 5} textAnchor="middle">{n.label.length > 34 ? n.label.slice(0, 32) + '…' : n.label}</text> : null}
@@ -218,7 +220,7 @@ export function BrainGraph() {
       return (
         <div className="backlinks">
           <div className="bl-kind">Person</div>
-          <h4><a href={href({ view: 'person', id: raw })}>{p.name}</a></h4>
+          <h4 className="bl-person"><Avatar name={p.name} entraId={p.entraId} size="sm" /><a href={href({ view: 'person', id: raw })}>{p.name}</a></h4>
           <div className="bl-stats">{plural(meetings, 'meeting')} · last met {fmtDate(p.lastInteraction) || 'never'}</div>
           {owed.length ? <><div className="bl-h">Open commitments</div>{owed.map((c) => <div key={c.id} className="bl-item">{c.text}</div>)}</> : null}
           {tasks.length ? <><div className="bl-h">Their open tasks</div>{tasks.slice(0, 5).map((t) => <div key={t.id} className="bl-item">{t.text}</div>)}</> : null}
@@ -237,4 +239,19 @@ export function BrainGraph() {
       </div>
     );
   }
+}
+
+// People show their Entra photo in a circle; without one they keep the diamond marker.
+function PersonGlyph({ entraId, r }: { entraId?: string; r: number }) {
+  const url = usePhoto(entraId);
+  const size = Math.max(r * 2.2, 14);
+  if (!url) return <rect x={-r * 0.8} y={-r * 0.8} width={r * 1.6} height={r * 1.6} transform="rotate(45)" rx={1.5} />;
+  const clip = `clip-${entraId}`;
+  return (
+    <>
+      <clipPath id={clip}><circle r={size / 2} /></clipPath>
+      <circle r={size / 2 + 1.5} className="photo-ring" />
+      <image href={url} x={-size / 2} y={-size / 2} width={size} height={size} clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMid slice" />
+    </>
+  );
 }

@@ -98,6 +98,66 @@
           "x-ms-schema-name": "ghdai_email",
           "maxLength": 200
         },
+        "ghdai_entramatch": {
+          "type": "string",
+          "title": "Entra match",
+          "x-ms-dataverse-attribute": "ghdai_entramatch",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "ghdai_entramatch",
+          "enum": [
+            "Linked",
+            "Linked manually",
+            "Ambiguous",
+            "No match",
+            "External",
+            "Needs review"
+          ],
+          "x-ms-enum-values": [
+            223790000,
+            223790001,
+            223790002,
+            223790003,
+            223790004,
+            223790005
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "cc5de63a-53f3-f111-a5ed-7c1e52531010",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Entra match",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "ghdai_entramatchname": {
+          "type": "string",
+          "title": "ghdai_entramatchname",
+          "x-ms-dataverse-attribute": "ghdai_entramatchname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "ghdai_entramatchName",
+          "x-ms-dataverse-attribute-of": "ghdai_entramatch",
+          "x-ms-read-only": true
+        },
+        "ghdai_entramatchnote": {
+          "type": "string",
+          "title": "Entra match note",
+          "x-ms-dataverse-attribute": "ghdai_entramatchnote",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ghdai_entramatchnote",
+          "maxLength": 1000
+        },
+        "ghdai_entraobjectid": {
+          "type": "string",
+          "title": "Entra object ID",
+          "x-ms-dataverse-attribute": "ghdai_entraobjectid",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ghdai_entraobjectid",
+          "maxLength": 100
+        },
         "ghdai_funfacts": {
           "type": "string",
           "title": "Fun facts",
@@ -203,6 +263,14 @@
           "x-ms-dataverse-attribute": "ghdai_title",
           "x-ms-dataverse-type": "StringType",
           "x-ms-schema-name": "ghdai_title",
+          "maxLength": 200
+        },
+        "ghdai_upn": {
+          "type": "string",
+          "title": "User principal name",
+          "x-ms-dataverse-attribute": "ghdai_upn",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ghdai_upn",
           "maxLength": 200
         },
         "importsequencenumber": {

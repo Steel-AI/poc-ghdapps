@@ -5,6 +5,7 @@ import type { Task, Question, Insight, Related } from '../lib/hub';
 import { fmtDate, todayIso, plural } from '../lib/format';
 import { TaskThread } from './TaskThread';
 import { InsightCard } from './InsightCard';
+import { Avatar } from './Avatar';
 
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -68,7 +69,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
         <div className="text">{t.text}</div>
         <div className="meta">
           {owner
-            ? <a className={`chip link ${owner.isMe ? 'mine' : 'other'}`} style={{ textDecoration: 'none' }} href={href({ view: 'person', id: owner.id })}>{owner.isMe ? 'Me' : t.owner}</a>
+            ? <a className={`chip link ${owner.isMe ? 'mine' : 'other'}`} style={{ textDecoration: 'none' }} href={href({ view: 'person', id: owner.id })}><Avatar name={owner.name} entraId={owner.entraId} size="xs" />{owner.isMe ? 'Me' : t.owner}</a>
             : t.owner ? <span className="chip other">{t.owner}</span> : null}
           {t.priority === 'high' && !done ? <span className="chip high">high</span> : null}
           {t.due ? <span className={`chip ${overdue ? 'overdue' : done ? 'age' : 'due'}`}>due {fmtDate(t.due, false)}</span> : null}
