@@ -3,6 +3,7 @@ import { href } from '../lib/route';
 import { useHub } from '../lib/context';
 import type { Insight } from '../lib/hub';
 import { fmtDate } from '../lib/format';
+import { EditText } from './Edit';
 
 const CONF_LEVEL: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
@@ -40,14 +41,14 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function InsightCard({ i, q, showProject = true, onTheme }: { i: Insight; q?: string; showProject?: boolean; onTheme?: (t: string) => void }) {
-  const { project, recording } = useHub();
+  const { project, recording, edit } = useHub();
   const [open, setOpen] = useState(false);
   const p = project(i.projectId);
   const r = recording(i.sourceId);
   const long = i.context.length > 140;
   return (
     <article className="ins-card">
-      <p className="ins-text"><Highlight text={i.text} q={q} /></p>
+      <p className="ins-text"><EditText label="Insight" value={i.text} required multiline display={<Highlight text={i.text} q={q} />} onSave={(v) => edit('insight', i.id, { text: v })} /></p>
       {i.context ? (
         <p className={`ins-ctx ${open || !long ? '' : 'clamp2'}`}>
           <Highlight text={i.context} q={q} />
@@ -60,6 +61,8 @@ export function InsightCard({ i, q, showProject = true, onTheme }: { i: Insight;
         {showProject && p ? <a className="proj-link" href={href({ view: 'project', id: p.id })}>{p.name}</a> : null}
         {showProject && !p ? <span className="muted">No project</span> : null}
         {p ? <ConfMeter c={i.confidence} /> : null}
+        <EditText label="Themes" value={i.themes.join('; ')} placeholder="Add themes" className="themes-edit" display={<span className="muted">edit themes</span>}
+          onSave={(v) => edit('insight', i.id, { themes: v.split(/[;,]/).map((x) => x.trim()).filter(Boolean) })} />
         <span className="spacer" />
         {r ? <a className="src-link" href={href({ view: 'recording', id: r.id })} title={r.title}>{fmtDate(i.sourceDate || r.date)}</a> : null}
         {long ? <button className="ghost-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Less' : 'More'}</button> : null}

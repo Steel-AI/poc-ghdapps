@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   loadHub, setProjectStatus, setTaskDone, answerQuestion, reopenQuestion, addTaskUpdate, createTask,
-  updatePerson, createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra, confirmEntraLink,
+  createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra, confirmEntraLink, saveEdit, createProject, type EditKind,
   type HubData,
 } from './hub';
 import { Ctx, type Hub } from './context';
 import { parseHash, href, type Route } from './route';
 
-type ListKey = 'projects' | 'tasks' | 'questions' | 'people' | 'commitments' | 'taskUpdates' | 'members';
+type ListKey = 'projects' | 'tasks' | 'questions' | 'insights' | 'people' | 'commitments' | 'taskUpdates' | 'members';
+const LIST: Record<EditKind, ListKey> = { project: 'projects', task: 'tasks', question: 'questions', insight: 'insights', person: 'people', commitment: 'commitments' };
 
 export function HubProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<HubData>();
@@ -63,7 +64,30 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const drop = (k: ListKey, id: string) =>
     setData((d) => d && { ...d, [k]: (d[k] as { id: string }[]).filter((x) => x.id !== id) });
 
+  // Optimistic edit: apply locally, save, and put the old values back if the save fails.
+  const edit = async (kind: EditKind, id: string, change: Record<string, unknown>) => {
+    const key = LIST[kind];
+    const before = (data?.[key] as { id: string }[] | undefined)?.find((x) => x.id === id) as Record<string, unknown> | undefined;
+    if (!before) return false;
+    const undo = Object.fromEntries(Object.keys(change).map((k) => [k, before[k]]));
+    patch(key, id, change as never);
+    try {
+      await saveEdit(kind, id, change);
+      return true;
+    } catch (e) {
+      patch(key, id, undo as never);
+      setToast('Could not save: ' + String((e as Error)?.message ?? e));
+      return false;
+    }
+  };
+
   const value: Hub = {
+    edit,
+    newProject: async (p) => {
+      let id: string | null = null;
+      await run('new-project', async () => { const rec = await createProject(p); id = rec.id; add('projects', rec); }, 'Project added');
+      return id;
+    },
     data, error, route, toast, busy, me: maps.me,
     go: (r) => { window.location.hash = href(r); },
     project: (id) => (id ? maps.p.get(id) : undefined),
@@ -77,7 +101,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
     reopen: (q) => run(q.id, async () => { await reopenQuestion(q.id); patch('questions', q.id, { status: 'open', answer: '' }); }, 'Question reopened'),
     addUpdate: (t, text, kind) => run('upd:' + t.id, async () => { add('taskUpdates', await addTaskUpdate(t.id, text, kind, maps.me?.id)); }, 'Update added'),
     newTask: (t) => run('new-task', async () => { add('tasks', await createTask(t)); }, 'Task added'),
-    editPerson: (p, e) => run(p.id, async () => { await updatePerson(p.id, e); patch('people', p.id, e); }, 'Saved'),
+    editPerson: (p, e) => edit('person', p.id, e as Record<string, unknown>),
     addCommitment: (c) => run('new-commitment', async () => { add('commitments', await createCommitment(c)); }, 'Commitment added'),
     setCommitment: (c, status) => run(c.id, async () => { patch('commitments', c.id, await setCommitmentStatus(c.id, status)); }, status === 'open' ? 'Commitment reopened' : `Commitment marked ${status}`),
     addMember: (p, projectId, role) => run('member:' + p.id, async () => {

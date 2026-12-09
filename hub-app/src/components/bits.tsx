@@ -6,6 +6,7 @@ import { fmtDate, todayIso, plural } from '../lib/format';
 import { TaskThread } from './TaskThread';
 import { InsightCard } from './InsightCard';
 import { Avatar } from './Avatar';
+import { EditText, EditSelect, EditDate } from './Edit';
 
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -51,8 +52,9 @@ function RelatedList({ items }: { items: Related[] }) {
 }
 
 export function TaskRow({ t, showProject = true }: { t: Task; showProject?: boolean }) {
-  const { toggleTask, busy, data, person } = useHub();
+  const { toggleTask, busy, data, person, edit } = useHub();
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [thread, setThread] = useState(false);
   const nUpdates = data?.taskUpdates.filter((u) => u.taskId === t.id).length ?? 0;
   const owner = person(t.ownerPersonId);
@@ -66,7 +68,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
         {CHECK}
       </button>
       <div>
-        <div className="text">{t.text}</div>
+        <div className="text"><EditText label="Task" value={t.text} required onSave={(v) => edit('task', t.id, { text: v })} /></div>
         <div className="meta">
           {owner
             ? <a className={`chip link ${owner.isMe ? 'mine' : 'other'}`} style={{ textDecoration: 'none' }} href={href({ view: 'person', id: owner.id })}><Avatar name={owner.name} entraId={owner.entraId} size="xs" />{owner.isMe ? 'Me' : t.owner}</a>
@@ -78,6 +80,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
           {t.evidence || t.related.length ? (
             <button className="expander" onClick={() => setOpen(!open)}>{open ? 'hide' : 'why'}</button>
           ) : null}
+          <button className="expander" onClick={() => setEditing(!editing)} aria-expanded={editing}>{editing ? 'done editing' : 'edit'}</button>
           <button className="expander" onClick={() => setThread(!thread)} aria-expanded={thread}>
             {thread ? 'hide updates' : nUpdates ? plural(nUpdates, 'update') : 'add update'}
           </button>
@@ -95,6 +98,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
           </div>
         ) : null}
         {!done && t.lastSeenId ? <div className="meta"><Src id={t.lastSeenId} label="last mentioned in" /></div> : null}
+        {editing ? <TaskFields t={t} /> : null}
         {thread ? <TaskThread t={t} /> : null}
       </div>
     </div>
@@ -102,20 +106,20 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
 }
 
 export function QuestionRow({ q, showProject = true }: { q: Question; showProject?: boolean }) {
-  const { answer, reopen, busy } = useHub();
+  const { answer, reopen, busy, edit } = useHub();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const answered = q.status === 'answered';
   return (
     <div className={`q-row ${answered ? 'answered' : ''}`}>
       <div>
-        <div className="text">{q.text}</div>
+        <div className="text"><EditText label="Question" value={q.text} required onSave={(v) => edit('question', q.id, { text: v })} /></div>
         {q.why ? <div className="why">{q.why}</div> : null}
         <div className="meta">
           {showProject ? <ProjChip id={q.projectId} /> : null}
           <Src id={q.sourceId} date={q.sourceDate} />
         </div>
-        {answered && q.answer ? <div className="answer-text">{q.answer}</div> : null}
+        {answered ? <div className="answer-text"><EditText multiline label="Answer" value={q.answer} placeholder="Add the answer" onSave={(v) => edit('question', q.id, { answer: v })} /></div> : null}
         {editing ? (
           <div className="answer">
             <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer" aria-label="Answer" />
@@ -180,3 +184,25 @@ export function Limited<T>({ items, render, step = 50, empty }: { items: T[]; re
 
 
 
+
+function TaskFields({ t }: { t: Task }) {
+  const { data, edit, toggleTask } = useHub();
+  if (!data) return null;
+  const people = [...data.people].sort((a, b) => (b.isMe ? 1 : 0) - (a.isMe ? 1 : 0) || a.name.localeCompare(b.name));
+  const projects = data.projects.filter((p) => p.status !== 'archived' || p.id === t.projectId).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <div className="edit-panel">
+      <EditSelect label="Owner" value={t.ownerPersonId ?? ''}
+        options={[{ v: '', l: 'Nobody' }, ...people.map((p) => ({ v: p.id, l: p.isMe ? `${p.name} (me)` : p.name }))]}
+        onSave={(v) => {
+          const p = data.people.find((x) => x.id === v);
+          return edit('task', t.id, { ownerPersonId: v || undefined, owner: p ? p.name : '' });
+        }} />
+      <EditDate label="Due" value={t.due} onSave={(v) => edit('task', t.id, { due: v || undefined })} />
+      <EditSelect label="Priority" value={t.priority} options={[{ v: 'normal', l: 'Normal' }, { v: 'high', l: 'High' }]} onSave={(v) => edit('task', t.id, { priority: v })} />
+      <EditSelect label="Status" value={t.status} options={[{ v: 'open', l: 'Open' }, { v: 'done', l: 'Done' }]} onSave={(v) => (v === t.status ? Promise.resolve(true) : toggleTask(t))} />
+      <EditSelect label="Project" value={t.projectId ?? ''} options={[{ v: '', l: 'Inbox' }, ...projects.map((p) => ({ v: p.id, l: p.name }))]}
+        onSave={(v) => edit('task', t.id, { projectId: v || undefined })} />
+    </div>
+  );
+}

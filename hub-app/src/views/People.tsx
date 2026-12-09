@@ -6,6 +6,7 @@ import { Seg, Eyebrow, TaskRow, Limited } from '../components/bits';
 import { fmtDate, matches, plural, daysSince, todayIso } from '../lib/format';
 import { Avatar } from '../components/Avatar';
 import { EntraLink } from '../components/EntraLink';
+import { EditText, EditSelect, EditDate } from '../components/Edit';
 
 const lines = (s: string) => s.split('\n').map((x) => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
 
@@ -99,40 +100,30 @@ export function People({ q }: { q: string }) {
 }
 
 
-function EditableList({ title, hint, value, onSave, saving, placeholder }: {
-  title: string; hint: string; value: string; onSave: (v: string) => Promise<boolean>; saving: boolean; placeholder: string;
+function EditableList({ title, hint, value, onSave, placeholder }: {
+  title: string; hint: string; value: string; onSave: (v: string) => Promise<boolean>; saving?: boolean; placeholder: string;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
   const items = lines(value);
   return (
     <div className="card">
-      <div className="card-head"><h4>{title}</h4>
-        {!editing ? <button className="expander" onClick={() => { setDraft(value); setEditing(true); }}>{items.length ? 'edit' : 'add'}</button> : null}
-      </div>
-      <div className="hint">{hint}</div>
-      {editing ? (
-        <>
-          <textarea className="edit-area" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label={title} />
-          <div className="composer-bar">
-            <button className="btn primary" disabled={saving} onClick={async () => { if (await onSave(draft)) setEditing(false); }}>Save</button>
-            <button className="btn" onClick={() => setEditing(false)}>Cancel</button>
-          </div>
-        </>
-      ) : items.length ? <ul className="bul">{items.map((x, i) => <li key={i}>{x}</li>)}</ul> : <div className="note">Nothing yet.</div>}
+      <h4>{title}</h4>
+      <div className="hint">{hint} Click to edit; Ctrl+Enter or click away to save, Esc to cancel.</div>
+      <EditText multiline label={title} value={value} onSave={onSave} placeholder={placeholder.split('\n')[0]} className="block"
+        display={<ul className="bul">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>} />
     </div>
   );
 }
 
 function CommitmentRow({ c }: { c: Commitment }) {
-  const { setCommitment, busy, project, data } = useHub();
+  const { setCommitment, busy, project, data, edit } = useHub();
+  const [open, setOpen] = useState(false);
   const task = c.taskId ? data?.tasks.find((t) => t.id === c.taskId) : undefined;
   const p = project(c.projectId);
   const overdue = c.status === 'open' && c.due && c.due < todayIso();
   return (
     <div className={`row ${c.status !== 'open' ? 'done' : ''}`} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
       <div>
-        <div className="text">{c.text}</div>
+        <div className="text"><EditText label="Commitment" value={c.text} required onSave={(v) => edit('commitment', c.id, { text: v })} /></div>
         <div className="meta">
           <span className={`chip ${c.direction === 'i owe them' ? 'due' : 'mine'}`}>{c.direction === 'i owe them' ? 'I owe them' : 'they owe me'}</span>
           {c.due ? <span className={`chip ${overdue ? 'overdue' : 'age'}`}>due {fmtDate(c.due, false)}</span> : null}
@@ -140,7 +131,19 @@ function CommitmentRow({ c }: { c: Commitment }) {
           {p ? <a className="chip proj link" style={{ textDecoration: 'none' }} href={href({ view: 'project', id: p.id })}>{p.name}</a> : null}
           {task ? <span className="src">task: {task.text}</span> : null}
           {c.madeOn ? <span className="src">made {fmtDate(c.madeOn)}</span> : null}
+          <button className="expander" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'done editing' : 'edit'}</button>
         </div>
+        {open ? (
+          <div className="edit-panel">
+            <EditSelect label="Person" value={c.personId ?? ''} onSave={(v) => edit('commitment', c.id, { personId: v || undefined })}
+              options={[...(data?.people ?? [])].sort((x, y) => x.name.localeCompare(y.name)).map((x) => ({ v: x.id, l: x.name }))} />
+            <EditDate label="Due" value={c.due} onSave={(v) => edit('commitment', c.id, { due: v || undefined })} />
+            <EditSelect label="Who owes it" value={c.direction} onSave={(v) => edit('commitment', c.id, { direction: v })}
+              options={[{ v: 'i owe them', l: 'I owe them' }, { v: 'they owe me', l: 'They owe me' }]} />
+            <EditSelect label="Status" value={c.status} onSave={(v) => setCommitment(c, v as 'open' | 'done' | 'dropped')}
+              options={[{ v: 'open', l: 'Open' }, { v: 'done', l: 'Done' }, { v: 'dropped', l: 'Dropped' }]} />
+          </div>
+        ) : null}
       </div>
       <div style={{ display: 'flex', gap: 6 }}>
         {c.status === 'open' ? <>
@@ -189,29 +192,8 @@ function NewCommitmentForm({ p, onDone }: { p: Person; onDone: () => void }) {
   );
 }
 
-function ProfileEditor({ p, onDone }: { p: Person; onDone: () => void }) {
-  const { editPerson, busy } = useHub();
-  const [title, setTitle] = useState(p.title);
-  const [organisation, setOrganisation] = useState(p.organisation);
-  const [email, setEmail] = useState(p.email);
-  return (
-    <form className="card new-task" onSubmit={async (e) => { e.preventDefault(); if (await editPerson(p, { title, organisation, email })) onDone(); }}>
-      <div className="field-row">
-        <label className="field"><span>Role or title</span><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label className="field"><span>Organisation</span><input value={organisation} onChange={(e) => setOrganisation(e.target.value)} /></label>
-        <label className="field"><span>Email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-      </div>
-      <div className="composer-bar">
-        <button className="btn primary" type="submit" disabled={busy.has(p.id)}>Save</button>
-        <button className="btn" type="button" onClick={onDone}>Cancel</button>
-      </div>
-    </form>
-  );
-}
-
 export function PersonDetail() {
-  const { data, route, person, project, recording, editPerson, addMember, removeMember, busy } = useHub();
-  const [editing, setEditing] = useState(false);
+  const { data, route, person, project, recording, editPerson, addMember, removeMember, busy, edit } = useHub();
   const [addingC, setAddingC] = useState(false);
   const [roleProject, setRoleProject] = useState('');
   const [role, setRole] = useState('');
@@ -254,9 +236,11 @@ export function PersonDetail() {
           <Avatar name={p.name} entraId={p.entraId} size="lg" />
           <div>
             <div className="line">
-              {[p.title, p.organisation].filter(Boolean).join(' · ') || 'No role or organisation yet'}
-              {p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : null}
-              <button className="expander" onClick={() => setEditing(!editing)}>{editing ? 'close' : 'edit profile'}</button>
+              <EditText label="Role or title" value={p.title} placeholder="Add role" onSave={(v) => edit('person', p.id, { title: v })} />
+              <span>·</span>
+              <EditText label="Organisation" value={p.organisation} placeholder="Add organisation" onSave={(v) => edit('person', p.id, { organisation: v })} />
+              <span>·</span>
+              <EditText label="Email" value={p.email} placeholder="Add email" onSave={(v) => edit('person', p.id, { email: v })} />
             </div>
             <div className="line">
               <Recency date={p.lastInteraction} />
@@ -266,7 +250,6 @@ export function PersonDetail() {
             </div>
           </div>
         </div>
-        {editing ? <ProfileEditor p={p} onDone={() => setEditing(false)} /> : null}
         <EntraLink p={p} />
       </div>
 

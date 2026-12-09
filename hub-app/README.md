@@ -13,7 +13,7 @@ A Power Apps code app over the enablement hub data in Dataverse. It replaces the
 - **Profile pictures:** people are linked to Microsoft Entra by object ID, and photos come from the Office 365 Users connector, cached for the browser session, falling back to initials. Unlinked people get a directory picker on their page.
 - **Agent:** a chat with the Hub Brain Copilot Studio agent (`ghdai_hubBrain`) through the Copilot Studio connector, with suggested prompts. If the agent isn't published or a DLP policy blocks the connector, the tab shows an explanation instead of an error.
 
-Edits: approve or dismiss suggested projects, answer or reopen questions, add tasks, comment on tasks, close or reopen them, and keep people's fun facts, notes, talking points, commitments and project roles. Dismissing a project sets its status to archived; it can be restored.
+Inline editing: click any project name, description, out of scope, task, question, answer, insight, theme list, person detail or commitment to edit it (Enter or click away saves, Esc cancels; Ctrl+Enter in multi-line fields). Edits are optimistic and roll back if the save fails; `ghdai_hubid` is never changed. Also: approve or dismiss suggested projects, answer or reopen questions, add tasks, comment on tasks, close or reopen them, and keep people's fun facts, notes, talking points, commitments and project roles. Dismissing a project sets its status to archived; it can be restored.
 
 ## Dataverse
 

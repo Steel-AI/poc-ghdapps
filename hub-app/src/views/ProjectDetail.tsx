@@ -3,11 +3,13 @@ import { href } from '../lib/route';
 import { TaskRow, QuestionRow, InsightRow, Limited } from '../components/bits';
 import { fmtDate, plural } from '../lib/format';
 import { ProjectActions } from './Projects';
+import { EditText, EditSelect } from '../components/Edit';
+import { PROJECT_KINDS } from '../lib/hub';
 
 type Tab = 'updates' | 'tasks' | 'questions' | 'insights' | 'recordings';
 
 export function ProjectDetail() {
-  const { data, route, project, recording, go } = useHub();
+  const { data, route, project, recording, go, edit } = useHub();
   const p = project(route.id);
   if (!data) return null;
   if (!p) return <div className="empty">Project not found. <a href={href({ view: 'projects' })}>Back to projects</a></div>;
@@ -41,7 +43,15 @@ export function ProjectDetail() {
           {p.lastActivity ? <span>last activity {fmtDate(p.lastActivity)}</span> : null}
           <span>{plural(openTasks.length, 'open task')} · {plural(openQ.length, 'open question')}</span>
         </div>
-        {p.description ? <div className="desc">{p.description}</div> : null}
+        <div className="desc"><EditText multiline label="Description" value={p.description} placeholder="Add a description" onSave={(v) => edit('project', p.id, { description: v })} /></div>
+        <div className="oos"><span className="oos-label">Out of scope</span>
+          <EditText multiline label="Out of scope" value={p.outOfScope} placeholder="What this project won't cover" onSave={(v) => edit('project', p.id, { outOfScope: v })} /></div>
+        <div className="edit-panel inline">
+          <EditSelect label="Kind" value={p.kind ?? ''} options={[{ v: '', l: 'Not set' }, ...PROJECT_KINDS.map((k) => ({ v: k, l: k }))]}
+            onSave={(v) => (v ? edit('project', p.id, { kind: v }) : Promise.resolve(true))} />
+          <EditSelect label="Status" value={p.status} options={['active', 'suggested', 'archived'].map((s) => ({ v: s, l: s }))}
+            onSave={(v) => edit('project', p.id, { status: v })} />
+        </div>
         {p.keywords.length ? <div className="related-projs">{p.keywords.map((k) => <span key={k} className="chip other">{k}</span>)}</div> : null}
         {related.length ? (
           <div className="related-projs">Related:

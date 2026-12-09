@@ -544,3 +544,28 @@ mark{background:var(--mine-bg);color:var(--mine-ink);border-radius:2px;padding:0
 .msg-table th,.msg-table td{border:1px solid var(--line-strong);padding:4px 8px;text-align:left;vertical-align:top}
 .msg-table th{background:var(--surface);font-weight:600}
 .msg.agent{max-width:95%}
+
+/* inline editing */
+.editable{display:inline;position:relative}
+.editable-value{cursor:text;border-radius:4px;padding:0 2px;margin:0 -2px;transition:background-color 120ms ease;outline-offset:2px}
+.editable-value .pencil{display:inline-block;width:12px;height:12px;margin-left:5px;opacity:0;vertical-align:-1px;transition:opacity 120ms ease}
+.editable-value .pencil svg{width:12px;height:12px;stroke:var(--muted);fill:none;stroke-width:2}
+.editable-value:focus-visible .pencil{opacity:1}
+.editable.empty .placeholder{color:var(--muted);font-style:italic}
+.editable.block{display:block}
+.editable.block .editable-value{display:block}
+@media (hover: hover) and (pointer: fine){.editable-value:hover{background:var(--hover)}.editable-value:hover .pencil{opacity:1}}
+.inline-input{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--accent);border-radius:5px;padding:1px 5px;margin:-2px -6px;width:calc(100% + 12px);max-width:100%;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.inline-input.multi{min-height:72px;resize:vertical;display:block;margin:0}
+.inline-input.title-edit,.title-edit .editable-value{font-size:24px;font-weight:600;letter-spacing:-.015em}
+.save-state{margin-left:8px;font-size:11.5px;font-weight:400;white-space:nowrap;letter-spacing:0}
+.save-state.saving{color:var(--muted)}
+.save-state.saved{color:var(--good)}
+.save-state.error{color:var(--crit)}
+.edit-panel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.edit-panel.inline{border:0;padding:0;background:none}
+.edit-field{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.edit-field select,.edit-field input{font:inherit;font-size:12.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;max-width:220px}
+.oos{font-size:14px;color:var(--ink-2);max-width:70ch}
+.oos-label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.themes-edit{font-size:12px}

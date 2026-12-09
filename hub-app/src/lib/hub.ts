@@ -360,3 +360,69 @@ export async function confirmEntraLink(p: Person): Promise<Partial<Person>> {
   check(await Ghdai_hubpersonsService.update(p.id, { ghdai_entramatch: value(ENTRA_MATCH, 'linked manually'), ghdai_entramatchnote: note } as never));
   return { entraMatch: 'linked manually', entraNote: note };
 }
+
+// ---- Inline edits. Only the columns listed here can change; ghdai_hubid is never written. ----
+type Col = { col: string; kind?: 'text' | 'date' | 'choice' | 'list' | 'lookup'; list?: readonly string[]; set?: string };
+const EDITABLE: Record<'project' | 'task' | 'question' | 'insight' | 'person' | 'commitment', Record<string, Col>> = {
+  project: {
+    name: { col: 'ghdai_name' }, description: { col: 'ghdai_description' }, outOfScope: { col: 'ghdai_outofscope' },
+    kind: { col: 'ghdai_kind', kind: 'choice', list: PROJECT_KINDS }, status: { col: 'ghdai_status', kind: 'choice', list: PROJECT_STATUSES },
+  },
+  task: {
+    text: { col: 'ghdai_text' }, due: { col: 'ghdai_due', kind: 'date' }, priority: { col: 'ghdai_priority', kind: 'choice', list: PRIORITIES },
+    projectId: { col: 'ghdai_project', kind: 'lookup', set: 'ghdai_hubprojects' }, ownerPersonId: { col: 'ghdai_ownerperson', kind: 'lookup', set: 'ghdai_hubpersons' },
+    owner: { col: 'ghdai_owner' },
+  },
+  question: { text: { col: 'ghdai_text' }, answer: { col: 'ghdai_answer' }, status: { col: 'ghdai_status', kind: 'choice', list: Q_STATUSES } },
+  insight: { text: { col: 'ghdai_text' }, context: { col: 'ghdai_context' }, themes: { col: 'ghdai_themes', kind: 'list' } },
+  person: {
+    name: { col: 'ghdai_name' }, title: { col: 'ghdai_title' }, organisation: { col: 'ghdai_organisation' },
+    funFacts: { col: 'ghdai_funfacts' }, notes: { col: 'ghdai_notes' }, talkingPoints: { col: 'ghdai_talkingpoints' }, email: { col: 'ghdai_email' },
+  },
+  commitment: {
+    text: { col: 'ghdai_text' }, due: { col: 'ghdai_due', kind: 'date' }, direction: { col: 'ghdai_direction', kind: 'choice', list: DIRECTIONS },
+    personId: { col: 'ghdai_person', kind: 'lookup', set: 'ghdai_hubpersons' },
+  },
+};
+export type EditKind = keyof typeof EDITABLE;
+
+function toBody(kind: EditKind, change: Record<string, unknown>) {
+  const body: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(change)) {
+    const c = EDITABLE[kind][k];
+    if (!c) throw new Error(`${k} can't be edited`);
+    if (c.kind === 'choice') body[c.col] = value(c.list!, String(v));
+    else if (c.kind === 'lookup') body[`${c.col}@odata.bind`] = v ? `/${c.set}(${v})` : null;
+    else if (c.kind === 'list') body[c.col] = (v as string[]).join('; ') || null;
+    else if (c.kind === 'date') body[c.col] = v || null;
+    else body[c.col] = typeof v === 'string' ? v.trim() || null : v;
+  }
+  return body;
+}
+
+const SERVICES = {
+  project: Ghdai_hubprojectsService, task: Ghdai_hubtasksService, question: Ghdai_hubquestionsService,
+  insight: Ghdai_hubinsightsService, person: Ghdai_hubpersonsService, commitment: Ghdai_hubcommitmentsService,
+};
+
+export async function saveEdit(kind: EditKind, id: string, change: Record<string, unknown>) {
+  const body = toBody(kind, change);
+  if (kind === 'project' || kind === 'task') body.ghdai_hubupdated = new Date().toISOString();
+  const svc = SERVICES[kind] as unknown as { update: (id: string, b: never) => Promise<IOperationResult<unknown>> };
+  check(await svc.update(id, body as never));
+}
+
+export interface NewProject { name: string; description?: string; kind?: (typeof PROJECT_KINDS)[number] }
+export async function createProject(n: NewProject): Promise<Project> {
+  const now = new Date().toISOString();
+  const hubId = newHubId('p');
+  const rec = created(await Ghdai_hubprojectsService.create({
+    ghdai_hubid: hubId, ghdai_name: n.name.trim(), ghdai_description: n.description?.trim() || undefined,
+    ghdai_kind: n.kind ? value(PROJECT_KINDS, n.kind) : undefined, ghdai_status: value(PROJECT_STATUSES, 'active'),
+    ghdai_origin: value(ORIGINS, 'manual'), ghdai_hubcreated: now, ghdai_hubupdated: now, ghdai_lastactivity: now.slice(0, 10),
+  } as never));
+  return {
+    id: rec.ghdai_hubprojectid, hubId, name: n.name.trim(), description: n.description?.trim() ?? '', kind: n.kind, status: 'active',
+    origin: 'manual', keywords: [], lastActivity: now.slice(0, 10), outOfScope: '', related: [],
+  };
+}

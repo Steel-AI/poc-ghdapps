@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type {
   HubData, Project, Recording, Task, Question, Person, NewTask, PersonEdit, NewCommitment, Commitment, UPDATE_KINDS, DirectoryUser,
+  EditKind, NewProject,
 } from './hub';
 import type { Route } from './route';
 
@@ -30,6 +31,8 @@ export interface Hub {
   removeMember: (id: string) => Promise<boolean>;
   linkEntra: (p: Person, u: DirectoryUser | null) => Promise<boolean>;
   confirmEntra: (p: Person) => Promise<boolean>;
+  edit: (kind: EditKind, id: string, change: Record<string, unknown>) => Promise<boolean>;
+  newProject: (p: NewProject) => Promise<string | null>;
   reload: () => void;
 }
 

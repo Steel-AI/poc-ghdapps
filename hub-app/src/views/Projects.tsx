@@ -60,6 +60,7 @@ export function Projects({ q }: { q: string }) {
   const { data, route, go } = useHub();
   const status = (['active', 'suggested', 'archived', 'all'].includes(route.id ?? '') ? route.id : 'active') as StatusFilter;
   const [kind, setKind] = useState('all');
+  const [adding, setAdding] = useState(false);
   if (!data) return null;
   const count = (s: StatusFilter) => data.projects.filter((p) => s === 'all' || p.status === s).length;
   const list = data.projects
@@ -70,6 +71,11 @@ export function Projects({ q }: { q: string }) {
   const kinds = PROJECT_KINDS.filter((k) => data.projects.some((p) => p.kind === k));
   return (
     <>
+      <div className="tasks-head">
+        <span style={{ marginRight: 'auto' }} />
+        <button className="btn primary" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? 'Cancel' : 'New project'}</button>
+      </div>
+      {adding ? <NewProjectForm onDone={() => setAdding(false)} /> : null}
       <Seg label="Status" value={status} onChange={(v) => go({ view: 'projects', id: v })}
         options={(['active', 'suggested', 'archived', 'all'] as StatusFilter[]).map((v) => ({ v, l: v[0].toUpperCase() + v.slice(1), k: count(v) }))} />
       <Seg label="Kind" value={kind} onChange={setKind}
@@ -82,3 +88,33 @@ export function Projects({ q }: { q: string }) {
 }
 
 
+
+function NewProjectForm({ onDone }: { onDone: () => void }) {
+  const { newProject, busy, go } = useHub();
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [kind, setKind] = useState('');
+  return (
+    <form className="card new-task" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!name.trim()) return;
+      const id = await newProject({ name, description, kind: (kind || undefined) as (typeof PROJECT_KINDS)[number] | undefined });
+      if (id) { onDone(); go({ view: 'project', id }); }
+    }}>
+      <div className="field-row">
+        <label className="field" style={{ flex: '2 1 260px' }}><span>Name</span><input autoFocus value={name} onChange={(e) => setName(e.target.value)} required placeholder="Project name" /></label>
+        <label className="field"><span>Kind</span>
+          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="">Not set</option>
+            {PROJECT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="field"><span>Description</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this project about?" /></label>
+      <div className="composer-bar">
+        <button className="btn primary" type="submit" disabled={!name.trim() || busy.has('new-project')}>Add project</button>
+        <button className="btn" type="button" onClick={onDone}>Cancel</button>
+      </div>
+    </form>
+  );
+}

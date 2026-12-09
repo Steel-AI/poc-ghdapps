@@ -11,6 +11,7 @@ import { Insights } from './views/Insights';
 import { Recordings, RecordingDetail } from './views/Recordings';
 import { People, PersonDetail } from './views/People';
 import { Agent } from './views/Agent';
+import { EditText } from './components/Edit';
 
 const NAV: { v: View; l: string }[] = [
   { v: 'home', l: 'Home' },
@@ -29,7 +30,7 @@ const TITLES: Record<View, string> = {
 const SEARCHABLE: View[] = ['projects', 'tasks', 'questions', 'insights', 'recordings', 'people'];
 
 function Shell() {
-  const { data, error, route, toast, project, recording, person, reload, go } = useHub();
+  const { data, error, route, toast, project, recording, person, reload, go, edit } = useHub();
   const [queries, setQueries] = useState<Partial<Record<View, string>>>({});
   const section: View = route.view === 'project' ? 'projects' : route.view === 'recording' ? 'recordings' : route.view === 'person' ? 'people' : route.view;
   const q = queries[section] ?? '';
@@ -87,7 +88,13 @@ function Shell() {
       <main className="main">
         {error ? <div className="err">Could not load the hub: {error}{'\n'}<button className="btn" onClick={reload}>Try again</button></div> : null}
         <div className="topbar">
-          <h2>{title}</h2>
+          <h2>
+            {route.view === 'project' && project(route.id)
+              ? <EditText label="Project name" value={project(route.id)!.name} required className="title-edit" onSave={(v) => edit('project', route.id!, { name: v })} />
+              : route.view === 'person' && person(route.id)
+                ? <EditText label="Name" value={person(route.id)!.name} required className="title-edit" onSave={(v) => edit('person', route.id!, { name: v })} />
+                : title}
+          </h2>
           {SEARCHABLE.includes(route.view) ? (
             <label className="search">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
