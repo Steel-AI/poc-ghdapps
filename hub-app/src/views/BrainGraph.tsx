@@ -13,7 +13,7 @@ interface GEdge { a: string; b: string; w: number }
 const W = 900, H = 600;
 const R: Record<Kind, number> = { project: 9, person: 6, recording: 4 };
 
-function build(data: HubData, showRecordings: boolean) {
+function build(data: HubData, showRecordings: boolean, everyone: boolean) {
   const nodes = new Map<string, GNode>();
   const edges = new Map<string, GEdge>();
   const add = (id: string, kind: Kind, label: string) => {
@@ -53,7 +53,26 @@ function build(data: HubData, showRecordings: boolean) {
     const p = m.personId ? people.get(m.personId) : undefined;
     if (p && m.projectId && projects.has(m.projectId)) { add('pe:' + p.id, 'person', p.name); link('pe:' + p.id, 'p:' + m.projectId); }
   });
-  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+  let list = [...nodes.values()];
+  let elist = [...edges.values()];
+  if (!everyone) {
+    // Focus view: the busiest people and recordings only, so the graph stays readable at hundreds of people.
+    const keep = new Set<string>();
+    const top = (kind: Kind, n: number, min: number) =>
+      list.filter((x) => x.kind === kind && x.weight >= min).sort((a, b) => b.weight - a.weight).slice(0, n).forEach((x) => keep.add(x.id));
+    list.filter((x) => x.kind === 'project').forEach((x) => keep.add(x.id));
+    top('person', 60, 2);
+    top('recording', 50, 2);
+    list = list.filter((x) => keep.has(x.id));
+    elist = elist.filter((e) => keep.has(e.a) && keep.has(e.b));
+    list.forEach((x) => { x.weight = 0; });
+    const byId = new Map(list.map((x) => [x.id, x]));
+    elist.forEach((e) => { byId.get(e.a)!.weight += e.w; byId.get(e.b)!.weight += e.w; });
+  }
+  // Projects with no links would drift to the edges and shrink everything else when fitted.
+  const isolated = list.filter((x) => x.weight === 0).length;
+  list = list.filter((x) => x.weight > 0);
+  return { nodes: list, edges: elist, hidden: nodes.size - list.length - isolated, isolated };
 }
 
 // Deterministic force layout, computed once per graph shape.
@@ -64,16 +83,23 @@ function layout(nodes: GNode[], edges: GEdge[]) {
     n.x = W / 2 + r * Math.cos(a); n.y = H / 2 + r * Math.sin(a); n.vx = 0; n.vy = 0;
   });
   const N = nodes.length;
-  for (let it = 0; it < 320; it++) {
-    const alpha = 1 - it / 320;
+  // Fewer iterations for big graphs keeps the main thread responsive; the layout converges well before then.
+  const ITER = N > 200 ? 90 : N > 100 ? 200 : 300;
+  // Beyond this distance repulsion is negligible, so skip the expensive part for far-apart pairs.
+  const CUT2 = N > 200 ? 260 * 260 : Infinity;
+  for (let it = 0; it < ITER; it++) {
+    const alpha = 1 - it / ITER;
     for (let i = 0; i < N; i++) {
       const a = nodes[i];
       for (let j = i + 1; j < N; j++) {
         const b = nodes[j];
         let dx = a.x - b.x, dy = a.y - b.y;
         let d2 = dx * dx + dy * dy;
+        if (d2 > CUT2) continue;
         if (d2 < 0.01) { dx = 0.1; dy = 0.1; d2 = 0.02; }
-        const f = (2600 * alpha) / d2;
+        // Projects repel each other much harder so the hubs (and their labels) spread out.
+        const hub = a.kind === 'project' && b.kind === 'project' ? 4 : a.kind === 'project' || b.kind === 'project' ? 1.6 : 1;
+        const f = (2600 * hub * alpha) / d2;
         a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
       }
     }
@@ -91,22 +117,51 @@ function layout(nodes: GNode[], edges: GEdge[]) {
       n.x += Math.max(-30, Math.min(30, n.vx)); n.y += Math.max(-30, Math.min(30, n.vy));
     });
   }
+  // Fit to the canvas with a margin, so the whole graph is visible without panning.
+  if (!N) return;
+  // Collision pass between projects: keep at least 64px between hubs so labels don't overlap.
+  const hubs = nodes.filter((n) => n.kind === 'project');
+  for (let it = 0; it < 80; it++) {
+    for (let i = 0; i < hubs.length; i++) for (let j = i + 1; j < hubs.length; j++) {
+      const a = hubs[i], b = hubs[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 0.1, min = 64;
+      if (d < min) { const push = (min - d) / 2 / d; a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+    }
+  }
+  // Fit to the 2nd-98th percentile so a stray node can't shrink the whole graph; clamp the stragglers.
+  const pct = (v: number[], q: number) => [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.max(0, Math.round(q * (v.length - 1))))];
+  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+  const minX = pct(xs, 0.02), maxX = pct(xs, 0.98), minY = pct(ys, 0.02), maxY = pct(ys, 0.98);
+  nodes.forEach((n) => { n.x = Math.min(maxX, Math.max(minX, n.x)); n.y = Math.min(maxY, Math.max(minY, n.y)); });
+  const pad = 46;
+  const s = Math.min((W - pad * 2) / Math.max(1, maxX - minX), (H - pad * 2) / Math.max(1, maxY - minY), 1.6);
+  const ox = (W - (maxX - minX) * s) / 2, oy = (H - (maxY - minY) * s) / 2;
+  nodes.forEach((n) => { n.x = ox + (n.x - minX) * s; n.y = oy + (n.y - minY) * s; });
 }
 
 export function BrainGraph() {
   const { data, project, person, recording } = useHub();
   const [showRecordings, setShowRecordings] = useState(false);
+  const [everyone, setEveryone] = useState(false);
+  const [wantEveryone, setWantEveryone] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [local, setLocal] = useState(false);
   const [view, setView] = useState({ x: 0, y: 0, k: 1 });
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const g = useMemo(() => {
-    if (!data) return { nodes: [], edges: [] };
-    const b = build(data, showRecordings);
+    if (!data) return { nodes: [] as GNode[], edges: [] as GEdge[], hidden: 0, isolated: 0 };
+    const b = build(data, showRecordings, everyone);
     layout(b.nodes, b.edges);
     return b;
-  }, [data, showRecordings]);
+  }, [data, showRecordings, everyone]);
+  const nodeById = useMemo(() => new Map(g.nodes.map((n) => [n.id, n])), [g]);
+  const labelSet = useMemo(() => {
+    const s = new Set<string>();
+    const rank = (k: Kind, n: number) => g.nodes.filter((x) => x.kind === k).sort((a, b) => b.weight - a.weight).slice(0, n).forEach((x) => s.add(x.id));
+    rank('project', 16); rank('person', 10);
+    return s;
+  }, [g]);
 
   const neighbours = useMemo(() => {
     const m = new Map<string, Set<string>>();
@@ -123,7 +178,7 @@ export function BrainGraph() {
   const visible = (id: string) => !local || !sel || near.has(id);
   const maxW = Math.max(1, ...g.nodes.map((n) => n.weight));
   const radius = (n: GNode) => R[n.kind] + (n.kind === 'recording' ? 0 : Math.sqrt(n.weight / maxW) * 9);
-  const labelled = (n: GNode) => n.kind === 'project' || near.has(n.id) || (n.kind === 'person' && n.weight / maxW > 0.25);
+  const labelled = (n: GNode) => labelSet.has(n.id) || near.has(n.id);
 
   const onWheel = (e: RWheelEvent) => {
     const k = Math.max(0.4, Math.min(3, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
@@ -143,6 +198,12 @@ export function BrainGraph() {
     <div className="graph-wrap">
       <div className="graph-bar">
         <label><input type="checkbox" checked={showRecordings} onChange={(e) => { setShowRecordings(e.target.checked); setSelected(null); }} /> Show recordings</label>
+        <label title={`${g.hidden} less-connected people and recordings are hidden`}><input type="checkbox" checked={wantEveryone} onChange={(e) => {
+          const v = e.target.checked;
+          // Respond first (Apple: response before work), then lay out on a later frame.
+          setWantEveryone(v); setSelected(null);
+          setTimeout(() => setEveryone(v), 30);
+        }} /> Show everyone{wantEveryone !== everyone ? <span className="muted"> · laying out…</span> : null}</label>
         <label><input type="checkbox" checked={local} disabled={!sel} onChange={(e) => setLocal(e.target.checked)} /> Only the selection and its neighbours</label>
         <button className="ghost-btn" onClick={() => setView({ x: 0, y: 0, k: 1 })}>Reset view</button>
         <div className="legend">
@@ -157,7 +218,7 @@ export function BrainGraph() {
           onClick={(e) => { if (!(e.target as Element).closest('g.node')) setSelected(null); }}>
           <g transform={`translate(${W / 2} ${H / 2}) scale(${view.k}) translate(${-W / 2 + view.x} ${-H / 2 + view.y})`}>
             {g.edges.filter((e) => visible(e.a) && visible(e.b)).map((e) => {
-              const a = g.nodes.find((n) => n.id === e.a)!, b = g.nodes.find((n) => n.id === e.b)!;
+              const a = nodeById.get(e.a)!, b = nodeById.get(e.b)!;
               const hot = sel && (e.a === sel.id || e.b === sel.id);
               return <line key={e.a + e.b} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`edge ${hot ? 'hot' : ''} ${sel && !hot ? 'dim' : ''}`} strokeWidth={Math.min(3, 0.6 + e.w * 0.35)} />;
             })}
@@ -171,7 +232,7 @@ export function BrainGraph() {
                   {n.kind === 'person' ? <PersonGlyph entraId={person(n.id.slice(3))?.entraId} r={r} />
                     : n.kind === 'recording' ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={1} />
                     : <circle r={r} />}
-                  {labelled(n) ? <text className={n.kind === 'project' ? 'hub' : 'lbl'} y={-r - 5} textAnchor="middle">{n.label.length > 34 ? n.label.slice(0, 32) + '…' : n.label}</text> : null}
+                  <text className={`${n.kind === 'project' ? 'hub' : 'lbl'} ${labelled(n) ? '' : 'on-hover'}`} y={-r - 5} textAnchor="middle">{n.label.length > 34 ? n.label.slice(0, 32) + '…' : n.label}</text>
                   <title>{n.label}</title>
                 </g>
               );
@@ -182,7 +243,7 @@ export function BrainGraph() {
           {sel ? backlinks(sel.id) : (
             <div className="note">
               Select a project or person to see everything linked to it. Scroll to zoom and drag to pan.
-              <div style={{ marginTop: 8 }}>{plural(g.nodes.length, 'node')}, {plural(g.edges.length, 'link')}.</div>
+              <div style={{ marginTop: 8 }}>{plural(g.nodes.length, 'node')}, {plural(g.edges.length, 'link')}{g.hidden ? `. ${g.hidden} quieter people and recordings hidden; tick Show everyone to see them.` : '.'}{g.isolated ? ` ${plural(g.isolated, 'project')} with no links yet not shown.` : ''}</div>
             </div>
           )}
         </aside>

@@ -8,6 +8,8 @@ import { InsightCard } from './InsightCard';
 import { Avatar } from './Avatar';
 import { EditText, EditSelect, EditDate } from './Edit';
 
+const recentlyClosed = new Map<string, number>();
+
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
@@ -56,6 +58,8 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [thread, setThread] = useState(false);
+  // A closed task re-mounts in the Done column, so "just closed" is remembered outside the component.
+  const [justDone] = useState(() => recentlyClosed.has(t.id) && recentlyClosed.get(t.id)! > performance.now() - 1500);
   const nUpdates = data?.taskUpdates.filter((u) => u.taskId === t.id).length ?? 0;
   const owner = person(t.ownerPersonId);
   const done = t.status === 'done';
@@ -63,7 +67,7 @@ export function TaskRow({ t, showProject = true }: { t: Task; showProject?: bool
   const overdue = !done && t.due && t.due < today;
   return (
     <div className={`row ${done ? 'done' : ''} ${t.priority === 'high' && !done ? 'prio-high' : ''} ${open ? 'open-detail' : ''}`}>
-      <button className="check" onClick={() => toggleTask(t)} disabled={busy.has(t.id)}
+      <button className={`check ${justDone && done ? 'just-done' : ''}`} onClick={() => { if (!done) recentlyClosed.set(t.id, performance.now()); toggleTask(t); }} disabled={busy.has(t.id)}
         aria-label={done ? 'Reopen task' : 'Mark task done'} aria-pressed={done} title={done ? 'Reopen' : 'Close'}>
         {CHECK}
       </button>

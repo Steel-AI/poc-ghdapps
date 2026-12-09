@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 type Status = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -18,11 +18,13 @@ function useSaveStatus() {
   return { status, run };
 }
 
+// All three labels share one grid cell, so the slot never changes width and nothing beside it moves.
 export function SaveState({ status }: { status: Status }) {
-  if (status === 'idle') return null;
   return (
-    <span className={`save-state ${status}`} role="status">
-      {status === 'saving' ? 'Savingâ€¦' : status === 'saved' ? 'Saved' : "Couldn't save"}
+    <span className="save-state" data-status={status} role="status" aria-live="polite">
+      <span data-on={status === 'saving'}>Savingâ€¦</span>
+      <span data-on={status === 'saved'}>Saved</span>
+      <span data-on={status === 'error'}>Couldn't save</span>
     </span>
   );
 }
@@ -38,6 +40,7 @@ export function EditText({ value, onSave, multiline = false, placeholder = 'Addâ
   const [draft, setDraft] = useState(value);
   const { status, run } = useSaveStatus();
   const ref = useRef<HTMLTextAreaElement & HTMLInputElement>(null);
+  const editId = useId();
   const cancelled = useRef(false);
 
   useEffect(() => {
@@ -62,13 +65,13 @@ export function EditText({ value, onSave, multiline = false, placeholder = 'Addâ
 
   if (editing) {
     return multiline
-      ? <textarea ref={ref} className={`inline-input multi ${className}`} value={draft} aria-label={label}
+      ? <textarea ref={ref} id={editId} className={`inline-input multi ${className}`} value={draft} aria-label={label} rows={Math.min(12, Math.max(3, draft.split('\n').length + 1))}
           onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKey} placeholder={placeholder} />
-      : <input ref={ref} className={`inline-input ${className}`} value={draft} aria-label={label}
+      : <input ref={ref} id={editId} className={`inline-input ${className}`} value={draft} aria-label={label} autoComplete="off"
           onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKey} placeholder={placeholder} />;
   }
   return (
-    <span className={`editable ${className} ${value ? '' : 'empty'}`}>
+    <span className={`editable ${className} ${value ? '' : 'is-empty'}`}>
       <span role="button" tabIndex={0} className="editable-value" title={`Edit ${label.toLowerCase()}`} aria-label={`${label}: ${value || 'empty'}. Edit`}
         onClick={start} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } }}>
         {value ? (display ?? value) : <span className="placeholder">{placeholder}</span>}

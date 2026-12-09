@@ -67,6 +67,7 @@ function Shell() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <aside className="rail">
         <div className="brand">
           <h1>GHD Enablement Hub</h1>
@@ -85,7 +86,7 @@ function Shell() {
           {data ? <div style={{ marginTop: 8 }}><button className="expander" onClick={reload}>Refresh data</button></div> : null}
         </div>
       </aside>
-      <main className="main">
+      <main className="main" id="main" tabIndex={-1}>
         {error ? <div className="err">Could not load the hub: {error}{'\n'}<button className="btn" onClick={reload}>Try again</button></div> : null}
         <div className="topbar">
           <h2>
@@ -97,14 +98,33 @@ function Shell() {
           </h2>
           {SEARCHABLE.includes(route.view) ? (
             <label className="search">
-              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${TITLES[route.view].toLowerCase()}`} aria-label="Search" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${TITLES[route.view].toLowerCase()}…`} aria-label="Search"
+                autoComplete="off" spellCheck={false} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
             </label>
           ) : null}
         </div>
-        {!data && !error ? <div className="loading">Loading the hub…</div> : body}
+        {!data && !error ? <Skeleton view={route.view} /> : body}
       </main>
-      <div className={`toast ${toast ? 'show' : ''}`} role="status">{toast}</div>
+      <div className={`toast ${toast ? 'show' : ''} ${/^could not|^couldn't|failed/i.test(toast) ? 'bad' : 'good'}`} role="status" aria-live="polite">
+        <i aria-hidden="true" />{toast}
+      </div>
+    </div>
+  );
+}
+
+// Placeholder blocks shaped like the screen that's loading, so nothing jumps when the data lands.
+function Skeleton({ view }: { view: View }) {
+  const cards = view === 'people' || view === 'projects';
+  return (
+    <div className="skeleton" aria-busy="true" aria-label="Loading the hub…">
+      {view === 'home' ? <div className="stats six">{Array.from({ length: 6 }, (_, i) => <div key={i} className="stat sk" />)}</div> : null}
+      <div className="sk-bar" style={{ width: '46%' }} />
+      {cards
+        ? <div className={view === 'people' ? 'people-grid' : 'proj-grid'}>{Array.from({ length: 9 }, (_, i) => <div key={i} className="sk-card" />)}</div>
+        : Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="sk-row"><div className="sk-bar" style={{ width: `${72 - i * 7}%` }} /><div className="sk-bar sm" style={{ width: '38%' }} /></div>
+        ))}
     </div>
   );
 }

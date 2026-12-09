@@ -195,6 +195,7 @@ function NewCommitmentForm({ p, onDone }: { p: Person; onDone: () => void }) {
 export function PersonDetail() {
   const { data, route, person, project, recording, editPerson, addMember, removeMember, busy, edit } = useHub();
   const [addingC, setAddingC] = useState(false);
+  const [allTips, setAllTips] = useState(false);
   const [roleProject, setRoleProject] = useState('');
   const [role, setRole] = useState('');
   const p = person(route.id);
@@ -215,15 +216,17 @@ export function PersonDetail() {
 
   // Suggested talking points come from open loops: commitments, their open tasks and the latest update on projects you share.
   const suggestions: { text: string; to?: string }[] = [];
+  const facts = lines(p.funFacts);
+  if (facts.length) suggestions.push({ text: `Small talk: ${facts[Math.abs(hash(p.id + todayIso())) % facts.length]}` });
   openC.filter((c) => c.direction === 'i owe them').forEach((c) => suggestions.push({ text: `You promised: ${c.text}${c.due ? ` (due ${fmtDate(c.due, false)})` : ''}` }));
   openC.filter((c) => c.direction === 'they owe me').forEach((c) => suggestions.push({ text: `Check in on: ${c.text}` }));
   tasks.slice(0, 3).forEach((t) => suggestions.push({ text: `Ask how it's going: ${t.text}` }));
   inferred.slice(0, 2).forEach(({ p: pr }) => {
     const last = data.updates.filter((u) => u.projectId === pr!.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))[0];
-    if (last) suggestions.push({ text: `${pr!.name}: ${last.text}`, to: href({ view: 'project', id: pr!.id }) });
+    if (last) suggestions.push({ text: `${pr!.name}: ${last.text.length > 160 ? last.text.slice(0, 157).replace(/\s+\S*$/, '') + '…' : last.text}`, to: href({ view: 'project', id: pr!.id }) });
   });
-  const facts = lines(p.funFacts);
-  if (facts.length) suggestions.push({ text: `Small talk: ${facts[Math.abs(hash(p.id + todayIso())) % facts.length]}` });
+  const TIP_LIMIT = 6;
+  const shownTips = allTips ? suggestions : suggestions.slice(0, TIP_LIMIT);
 
   const projects = data.projects.filter((x) => x.status !== 'archived').sort((a, b) => a.name.localeCompare(b.name));
   const d = daysSince(p.lastInteraction);
@@ -235,12 +238,10 @@ export function PersonDetail() {
         <div className="person-head">
           <Avatar name={p.name} entraId={p.entraId} size="lg" />
           <div>
-            <div className="line">
-              <EditText label="Role or title" value={p.title} placeholder="Add role" onSave={(v) => edit('person', p.id, { title: v })} />
-              <span>·</span>
-              <EditText label="Organisation" value={p.organisation} placeholder="Add organisation" onSave={(v) => edit('person', p.id, { organisation: v })} />
-              <span>·</span>
-              <EditText label="Email" value={p.email} placeholder="Add email" onSave={(v) => edit('person', p.id, { email: v })} />
+            <div className="line hd">
+              <span className="hd-item"><EditText label="Role or title" value={p.title} placeholder="Add role" onSave={(v) => edit('person', p.id, { title: v })} /></span>
+              <span className="hd-item"><EditText label="Organisation" value={p.organisation} placeholder="Add organisation" onSave={(v) => edit('person', p.id, { organisation: v })} /></span>
+              <span className="hd-item"><EditText label="Email" value={p.email} placeholder="Add email" onSave={(v) => edit('person', p.id, { email: v })} /></span>
             </div>
             <div className="line">
               <Recency date={p.lastInteraction} />
@@ -260,7 +261,12 @@ export function PersonDetail() {
             <div className="hint">Your own notes first, then suggestions from open loops and shared projects.</div>
             {lines(p.talkingPoints).length ? <ul className="bul">{lines(p.talkingPoints).map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
             {suggestions.length
-              ? <ul className="bul suggested">{suggestions.map((s, i) => <li key={i}>{s.to ? <a href={s.to}>{s.text}</a> : s.text}</li>)}</ul>
+              ? <>
+                <ul className="bul suggested">{shownTips.map((s, i) => <li key={i}>{s.to ? <a href={s.to}>{s.text}</a> : s.text}</li>)}</ul>
+                {suggestions.length > TIP_LIMIT
+                  ? <button className="expander" onClick={() => setAllTips(!allTips)} aria-expanded={allTips}>{allTips ? 'Show fewer' : `Show ${suggestions.length - TIP_LIMIT} more`}</button>
+                  : null}
+              </>
               : !lines(p.talkingPoints).length ? <div className="note">Nothing open with {p.name.split(' ')[0]}. Add a fun fact or a commitment to get suggestions.</div> : null}
           </div>
 

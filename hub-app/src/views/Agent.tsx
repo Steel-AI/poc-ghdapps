@@ -32,6 +32,23 @@ function Rich({ text }: { text: string }) {
   );
 }
 
+// Replies take 10 to 60 seconds, so show what stage it's probably at and how long it's been.
+function Thinking() {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSecs((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const stage = secs < 6 ? 'Reading your hub…' : secs < 20 ? 'Thinking…' : 'Writing the answer…';
+  return (
+    <div className="msg agent thinking" role="status" aria-live="polite">
+      <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+      <span className="stage">{stage}</span>
+      <span className="secs">{secs}s</span>
+    </div>
+  );
+}
+
 export function Agent() {
   const { data, me } = useHub();
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -43,7 +60,7 @@ export function Agent() {
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, status]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [msgs, status]);
 
   // Suggest prepping for the person you most recently met, so the prompt is concrete.
   const prepFor = useMemo(() => {
@@ -106,7 +123,7 @@ export function Agent() {
             {m.role === 'me' ? <p>{m.text}</p> : <Rich text={m.text} />}
           </div>
         ))}
-        {status === 'thinking' ? <div className="msg agent thinking" aria-label="Hub Brain is thinking"><span /><span /><span /></div> : null}
+        {status === 'thinking' ? <Thinking /> : null}
         <div ref={end} />
       </div>
     );
