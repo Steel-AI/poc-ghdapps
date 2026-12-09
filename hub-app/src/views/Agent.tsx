@@ -13,6 +13,16 @@ function Rich({ text }: { text: string }) {
     <>
       {blocks.map((b, i) => {
         const lines = b.split('\n');
+        if (lines.length >= 2 && lines.every((l) => /^\s*\|.*\|\s*$/.test(l))) {
+          const cells = (l: string) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+          const rows = lines.filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(cells);
+          return (
+            <div key={i} className="msg-table"><table>
+              <thead><tr>{rows[0].map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead>
+              <tbody>{rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{inline(c)}</td>)}</tr>)}</tbody>
+            </table></div>
+          );
+        }
         if (lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l))) {
           return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ''))}</li>)}</ul>;
         }
@@ -82,7 +92,7 @@ export function Agent() {
     body = (
       <div className="agent-empty">
         <h3>{first ? `Hi ${first}.` : 'Hi.'} Ask Hub Brain about your work.</h3>
-        <p>It reads your projects, tasks, questions, insights, people and recordings.</p>
+        <p>It reads your projects, tasks, questions, insights, people and recordings. Answers can take up to a minute.</p>
         <div className="agent-prompts">
           {prompts.map((p) => <button key={p} className="prompt-chip" onClick={() => send(p)}>{p}</button>)}
         </div>

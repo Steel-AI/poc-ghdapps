@@ -31,12 +31,14 @@ function toText(v: unknown): string {
   return v === undefined ? '' : String(v);
 }
 
-const UNAVAILABLE = /not\s+(been\s+)?published|unpublished|unavailable|not\s+found|does not exist|data loss prevention|\bdlp\b|policy|403|404|forbidden|BotNotFound|disabled/i;
+const UNAVAILABLE = /not\s+(been\s+)?published|unpublished|bot.{0,20}unavailable|BotNotFound|data loss prevention|\bdlp\b|blocked by.{0,30}policy|forbidden|\b403\b/i;
 
 export async function askAgent(message: string, conversationId?: string): Promise<AgentReply> {
   let r;
   try {
-    r = await MicrosoftCopilotStudioService.ExecuteCopilotAsyncV2(AGENT_SCHEMA, { message }, conversationId);
+    // notificationUrl is required by the connector's body schema (it's the async webhook slot); the V2 operation
+    // still answers synchronously, so any URL works. Without it the connector returns 400 "Invalid request body".
+    r = await MicrosoftCopilotStudioService.ExecuteCopilotAsyncV2(AGENT_SCHEMA, { message, notificationUrl: 'https://notificationurlplaceholder' }, conversationId);
   } catch (e) {
     const m = String((e as Error)?.message ?? e);
     throw UNAVAILABLE.test(m) ? new AgentUnavailableError(m) : e;

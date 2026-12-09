@@ -539,3 +539,8 @@ mark{background:var(--mine-bg);color:var(--mine-ink);border-radius:2px;padding:0
 .guess-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .guess-line b{font-weight:500}
 .guess-why{margin-top:4px;font-size:12px;color:var(--ink-2)}
+.msg-table{overflow-x:auto;margin:6px 0}
+.msg-table table{border-collapse:collapse;font-size:13px}
+.msg-table th,.msg-table td{border:1px solid var(--line-strong);padding:4px 8px;text-align:left;vertical-align:top}
+.msg-table th{background:var(--surface);font-weight:600}
+.msg.agent{max-width:95%}
