@@ -3,10 +3,11 @@ import { href } from '../lib/route';
 import { TaskRow, QuestionRow, InsightRow, Limited } from '../components/bits';
 import { fmtDate, plural } from '../lib/format';
 import { ProjectActions } from './Projects';
+import { PinnedFiles } from '../components/Files';
 import { EditText, EditSelect } from '../components/Edit';
 import { PROJECT_KINDS } from '../lib/hub';
 
-type Tab = 'updates' | 'tasks' | 'questions' | 'insights' | 'recordings';
+type Tab = 'updates' | 'tasks' | 'questions' | 'insights' | 'recordings' | 'files';
 
 export function ProjectDetail() {
   const { data, route, project, recording, go, edit } = useHub();
@@ -23,13 +24,14 @@ export function ProjectDetail() {
   const insights = data.insights.filter((i) => i.projectId === p.id).sort((a, b) => (b.sourceDate ?? '').localeCompare(a.sourceDate ?? ''));
   const recs = data.links.filter((l) => l.projectId === p.id).map((l) => recording(l.recordingId)).filter((r) => !!r)
     .sort((a, b) => (b!.date ?? '').localeCompare(a!.date ?? ''));
-  const tab = (['updates', 'tasks', 'questions', 'insights', 'recordings'].includes(route.tab ?? '') ? route.tab : 'updates') as Tab;
+  const tab = (['updates', 'tasks', 'questions', 'insights', 'recordings', 'files'].includes(route.tab ?? '') ? route.tab : 'updates') as Tab;
   const tabs: { v: Tab; l: string; k: number }[] = [
     { v: 'updates', l: 'Updates', k: updates.length },
     { v: 'tasks', l: 'Tasks', k: openTasks.length },
     { v: 'questions', l: 'Questions', k: openQ.length },
     { v: 'insights', l: 'Insights', k: insights.length },
     { v: 'recordings', l: 'Recordings', k: recs.length },
+    { v: 'files', l: 'Files', k: data.fileLinks.filter((f) => f.projectId === p.id).length },
   ];
   const related = p.related.map((r) => ({ ...r, p: data.projects.find((x) => x.hubId === r.id) })).filter((r) => r.p);
 
@@ -108,6 +110,8 @@ export function ProjectDetail() {
       )}
 
       {tab === 'insights' && <Limited items={insights} render={(i) => <InsightRow key={i.id} i={i} showProject={false} />} empty="No insights." />}
+
+      {tab === 'files' && <PinnedFiles projectId={p.id} />}
 
       {tab === 'recordings' && (
         <Limited items={recs} empty="No recordings linked." render={(r) => (

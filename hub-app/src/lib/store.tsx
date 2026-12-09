@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   loadHub, setProjectStatus, setTaskDone, answerQuestion, reopenQuestion, addTaskUpdate, createTask,
-  createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra, confirmEntraLink, saveEdit, createProject, type EditKind,
+  createCommitment, setCommitmentStatus, addProjectMember, removeProjectMember, linkPersonToEntra, confirmEntraLink, saveEdit, createProject, pinFile, unpinFile, type EditKind,
   type HubData,
 } from './hub';
 import { Ctx, type Hub } from './context';
 import { parseHash, href, type Route } from './route';
 
-type ListKey = 'projects' | 'tasks' | 'questions' | 'insights' | 'people' | 'commitments' | 'taskUpdates' | 'members';
+type ListKey = 'projects' | 'tasks' | 'questions' | 'insights' | 'people' | 'commitments' | 'taskUpdates' | 'members' | 'fileLinks';
 const LIST: Record<EditKind, ListKey> = { project: 'projects', task: 'tasks', question: 'questions', insight: 'insights', person: 'people', commitment: 'commitments' };
 
 export function HubProvider({ children }: { children: ReactNode }) {
@@ -83,6 +83,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
 
   const value: Hub = {
     edit,
+    pin: (f, to, suggested = false) => run('pin:' + f.itemId, async () => { add('fileLinks', await pinFile(f, to, suggested)); }, 'File pinned'),
+    unpin: (id) => run(id, async () => { await unpinFile(id); drop('fileLinks', id); }, 'File unpinned'),
     newProject: async (p) => {
       let id: string | null = null;
       await run('new-project', async () => { const rec = await createProject(p); id = rec.id; add('projects', rec); }, 'Project added');

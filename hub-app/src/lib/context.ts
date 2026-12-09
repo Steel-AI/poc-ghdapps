@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type {
   HubData, Project, Recording, Task, Question, Person, NewTask, PersonEdit, NewCommitment, Commitment, UPDATE_KINDS, DirectoryUser,
-  EditKind, NewProject,
+  EditKind, NewProject, PinTarget,
 } from './hub';
 import type { Route } from './route';
 
@@ -33,6 +33,8 @@ export interface Hub {
   confirmEntra: (p: Person) => Promise<boolean>;
   edit: (kind: EditKind, id: string, change: Record<string, unknown>) => Promise<boolean>;
   newProject: (p: NewProject) => Promise<string | null>;
+  pin: (f: { name: string; itemId: string; path: string; webUrl: string; modified?: string }, to: PinTarget, suggested?: boolean) => Promise<boolean>;
+  unpin: (id: string) => Promise<boolean>;
   reload: () => void;
 }
 

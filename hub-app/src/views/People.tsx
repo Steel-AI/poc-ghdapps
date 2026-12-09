@@ -5,6 +5,7 @@ import type { Person, Commitment } from '../lib/hub';
 import { Seg, Eyebrow, TaskRow, Limited } from '../components/bits';
 import { fmtDate, matches, plural, daysSince, todayIso } from '../lib/format';
 import { Avatar } from '../components/Avatar';
+import { PinnedFiles } from '../components/Files';
 import { EntraLink } from '../components/EntraLink';
 import { EditText, EditSelect, EditDate } from '../components/Edit';
 
@@ -335,6 +336,8 @@ export function PersonDetail() {
               </div>
             </form>
           </div>
+          <div style={{ height: 14 }} />
+          <div className="card"><h4>Files</h4><div className="hint">OneDrive files pinned to {p.name.split(' ')[0]}.</div><PinnedFiles personId={p.id} /></div>
           <div style={{ height: 14 }} />
           <EditableList title="Notes" hint="Anything else worth remembering." value={p.notes} saving={busy.has(p.id)}
             placeholder="Context, preferences, history" onSave={(v) => editPerson(p, { notes: v })} />

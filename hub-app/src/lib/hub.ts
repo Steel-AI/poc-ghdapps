@@ -10,6 +10,7 @@ import { Ghdai_hubtaskupdatesService } from '../generated/services/Ghdai_hubtask
 import { Ghdai_hubcommitmentsService } from '../generated/services/Ghdai_hubcommitmentsService';
 import { Ghdai_hubprojectmembersService } from '../generated/services/Ghdai_hubprojectmembersService';
 import { Ghdai_hubperson_hubrecordingsetService } from '../generated/services/Ghdai_hubperson_hubrecordingsetService';
+import { Ghdai_hublinksService } from '../generated/services/Ghdai_hublinksService';
 import type { IGetAllOptions } from '../generated/models/CommonModels';
 import type { IOperationResult } from '@microsoft/power-apps/data';
 
@@ -94,12 +95,17 @@ export interface Commitment {
   evidence: string; personId?: string; taskId?: string; projectId?: string; recordingId?: string;
 }
 export interface ProjectMember { id: string; name: string; role: string; personId?: string; projectId?: string }
+export interface FileLink {
+  id: string; name: string; itemId: string; path: string; webUrl: string; modified?: string;
+  projectId?: string; personId?: string; taskId?: string; recordingId?: string;
+}
 export interface HubData {
   projects: Project[]; recordings: Recording[]; updates: ProjectUpdate[];
   tasks: Task[]; questions: Question[]; insights: Insight[];
   links: { recordingId: string; projectId: string }[];
   people: Person[]; taskUpdates: TaskUpdate[]; commitments: Commitment[]; members: ProjectMember[];
   attendance: { personId: string; recordingId: string }[];
+  fileLinks: FileLink[];
 }
 
 async function fetchAll<T>(fn: (o: IGetAllOptions) => Promise<IOperationResult<T[]>>, options: IGetAllOptions): Promise<T[]> {
@@ -117,7 +123,7 @@ async function fetchAll<T>(fn: (o: IGetAllOptions) => Promise<IOperationResult<T
 const ACTIVE = 'statecode eq 0';
 
 export async function loadHub(): Promise<HubData> {
-  const [p, r, u, t, q, i, l, pe, tu, cm, pm, at] = await Promise.all([
+  const [p, r, u, t, q, i, l, pe, tu, cm, pm, at, fl] = await Promise.all([
     fetchAll((o) => Ghdai_hubprojectsService.getAll(o), {
       filter: ACTIVE,
       select: ['ghdai_hubprojectid', 'ghdai_hubid', 'ghdai_name', 'ghdai_description', 'ghdai_kind', 'ghdai_status', 'ghdai_origin', 'ghdai_keywords', 'ghdai_lastactivity', 'ghdai_outofscope', 'ghdai_relatedjson'],
@@ -164,6 +170,10 @@ export async function loadHub(): Promise<HubData> {
     fetchAll((o) => Ghdai_hubperson_hubrecordingsetService.getAll(o), {
       select: ['ghdai_hubpersonid', 'ghdai_hubrecordingid'],
     }),
+    fetchAll((o) => Ghdai_hublinksService.getAll(o), {
+      filter: ACTIVE,
+      select: ['ghdai_hublinkid', 'ghdai_name', 'ghdai_itemid', 'ghdai_path', 'ghdai_weburl', 'ghdai_filemodified', '_ghdai_project_value', '_ghdai_person_value', '_ghdai_task_value', '_ghdai_recording_value'],
+    }).catch(() => []),
   ]);
 
   return {
@@ -225,6 +235,11 @@ export async function loadHub(): Promise<HubData> {
     })),
     members: pm.map((x) => ({ id: x.ghdai_hubprojectmemberid, name: x.ghdai_name, role: x.ghdai_role ?? '', personId: x._ghdai_person_value, projectId: x._ghdai_project_value })),
     attendance: at.map((x) => ({ personId: x.ghdai_hubpersonid, recordingId: x.ghdai_hubrecordingid })),
+    fileLinks: fl.map((x) => ({
+      id: x.ghdai_hublinkid, name: x.ghdai_name, itemId: x.ghdai_itemid ?? '', path: x.ghdai_path ?? '', webUrl: x.ghdai_weburl ?? '',
+      modified: x.ghdai_filemodified, projectId: x._ghdai_project_value, personId: x._ghdai_person_value,
+      taskId: x._ghdai_task_value, recordingId: x._ghdai_recording_value,
+    })),
   };
 }
 
@@ -425,4 +440,19 @@ export async function createProject(n: NewProject): Promise<Project> {
     id: rec.ghdai_hubprojectid, hubId, name: n.name.trim(), description: n.description?.trim() ?? '', kind: n.kind, status: 'active',
     origin: 'manual', keywords: [], lastActivity: now.slice(0, 10), outOfScope: '', related: [],
   };
+}
+
+export type PinTarget = { kind: 'project' | 'person' | 'task' | 'recording'; id: string };
+const PIN_SET = { project: 'ghdai_hubprojects', person: 'ghdai_hubpersons', task: 'ghdai_hubtasks', recording: 'ghdai_hubrecordings' } as const;
+export async function pinFile(f: { name: string; itemId: string; path: string; webUrl: string; modified?: string }, to: PinTarget, suggested: boolean): Promise<FileLink> {
+  const rec = created(await Ghdai_hublinksService.create({
+    ghdai_hubid: newHubId('fl'), ghdai_name: f.name.slice(0, 400), ghdai_itemid: f.itemId.slice(0, 200), ghdai_path: f.path.slice(0, 1000),
+    ghdai_weburl: f.webUrl || undefined, ghdai_filemodified: f.modified || undefined, ghdai_kind: O,
+    ghdai_source: O + (suggested ? 3 : 0),
+    [`ghdai_${to.kind}@odata.bind`]: `/${PIN_SET[to.kind]}(${to.id})`,
+  } as never));
+  return { id: rec.ghdai_hublinkid, ...f, [`${to.kind}Id`]: to.id } as FileLink;
+}
+export async function unpinFile(id: string) {
+  check(await Ghdai_hublinksService.delete(id));
 }

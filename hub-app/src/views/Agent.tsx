@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useHub } from '../lib/context';
 import { askAgent, AgentUnavailableError } from '../lib/agent';
+import { AGENT_PROMPT_KEY } from '../lib/ask';
 
 interface Msg { id: number; role: 'me' | 'agent' | 'error'; text: string }
 type Status = 'ready' | 'thinking' | 'unavailable';
@@ -100,6 +101,17 @@ export function Agent() {
     }
     input.current?.focus();
   }
+
+  // A question queued from another screen (Brain's "Ask Hub Brain") sends once on arrival.
+  const queued = useRef(false);
+  useEffect(() => {
+    if (queued.current) return;
+    queued.current = true;
+    let p: string | null = null;
+    try { p = sessionStorage.getItem(AGENT_PROMPT_KEY); sessionStorage.removeItem(AGENT_PROMPT_KEY); } catch { /* ignore */ }
+    if (p) void send(p);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reset = () => { conv.current = undefined; setMsgs([]); setStatus('ready'); setDetail(''); };
   const first = me?.name.split(' ')[0];

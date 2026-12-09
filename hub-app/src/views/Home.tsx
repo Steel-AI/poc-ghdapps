@@ -6,9 +6,13 @@ import { fmtDate, plural, todayIso, daysSince } from '../lib/format';
 import { ProjectCard } from './Projects';
 import { BrainGraph } from './BrainGraph';
 import { BrainTimeline } from './BrainTimeline';
+import { Brief } from './BrainBrief';
+import { FilesPanel } from '../components/Files';
+import { threads } from '../lib/brain';
+import { useMemo } from 'react';
 
-type Tab = 'today' | 'graph' | 'timeline';
-const TABS: [Tab, string][] = [['today', 'Today'], ['graph', 'Graph'], ['timeline', 'Timeline']];
+type Tab = 'brief' | 'review' | 'graph' | 'timeline' | 'files';
+const TABS: [Tab, string][] = [['brief', 'Brief'], ['review', 'Review'], ['graph', 'Map'], ['timeline', 'Timeline'], ['files', 'Files']];
 
 // Picks n items that stay stable for the whole day and change the next day.
 function dailyPick<T>(items: T[], n: number, seed: string): T[] {
@@ -25,16 +29,17 @@ function dailyPick<T>(items: T[], n: number, seed: string): T[] {
 
 export function Home() {
   const { data, route, go } = useHub();
+  const hot = useMemo(() => (data ? threads(data).filter((t) => !t.quiet).map((t) => t.project) : []), [data]);
   if (!data) return null;
-  const tab = (TABS.some(([t]) => t === route.id) ? route.id : 'today') as Tab;
+  const tab = (TABS.some(([t]) => t === route.id) ? route.id : 'brief') as Tab;
   return (
     <>
-      <div className="tabs" role="tablist" style={{ marginTop: 0 }}>
+      <div className="tabs brain-tabs" role="tablist" style={{ marginTop: 0 }}>
         {TABS.map(([t, l]) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => go({ view: 'home', id: t === 'today' ? undefined : t })}>{l}</button>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => go({ view: 'home', id: t === 'brief' ? undefined : t })}>{l}</button>
         ))}
       </div>
-      {tab === 'graph' ? <BrainGraph /> : tab === 'timeline' ? <BrainTimeline /> : <Today />}
+      {tab === 'graph' ? <BrainGraph /> : tab === 'timeline' ? <BrainTimeline /> : tab === 'files' ? <FilesPanel threads={hot} /> : tab === 'review' ? <Today /> : <Brief />}
     </>
   );
 }
